@@ -1,30 +1,26 @@
-/* Kelime Bulmaca — harf çarkı + krossword (pembe daire teması) */
+/* Kelime Bulmaca — sabit harf çarkı + krossword (pembe daire teması) */
 "use strict";
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const API = "";
 const RACE_TIME = 120;
 
-/* ---------------- seviyeler (çapraz kelimeler elle denendi) ---------------- */
+/* ---------------- seviyeler ----------------
+   Her bölümün çarkı SABİTTİR: bölümün tüm kelimelerinin harfleri karışık durur,
+   kelime bulununca çark değişmez. Harf toplamı çarka sığsın diye bölüm başına 3 kelime. */
 const LEVELS = [
-  { name: "ŞEHİR 1", words: [
+  { name: "ŞEHİR 1", words: [            // 4+5+4 = 13 harf
     { w: "KAPI",   r: 0, c: 2, dir: "h" },
     { w: "KALEM",  r: 0, c: 2, dir: "v" },
-    { w: "ELMA",   r: 2, c: 1, dir: "h" },
-    { w: "MASA",   r: 4, c: 2, dir: "h" },
-    { w: "SİNEK",  r: 4, c: 4, dir: "v" } ] },
-  { name: "GÜN BATIMI 2", words: [
-    { w: "MİLYON", r: 0, c: 3, dir: "v" },
-    { w: "MOTOR",  r: 0, c: 3, dir: "h" },
+    { w: "ELMA",   r: 2, c: 1, dir: "h" } ] },
+  { name: "GÜN BATIMI 2", words: [       // 5+4+4 = 13 harf
     { w: "BALIK",  r: 2, c: 1, dir: "h" },
-    { w: "OKUL",   r: 4, c: 3, dir: "h" },
-    { w: "UÇAK",   r: 4, c: 5, dir: "v" } ] },
-  { name: "DENİZ 3", words: [
+    { w: "KİLO",   r: 0, c: 3, dir: "v" },
+    { w: "OKUL",   r: 3, c: 3, dir: "h" } ] },
+  { name: "DENİZ 3", words: [            // 5+3+4 = 12 harf
     { w: "DENİZ",  r: 3, c: 1, dir: "h" },
     { w: "ADA",    r: 2, c: 1, dir: "v" },
-    { w: "ELİF",   r: 3, c: 2, dir: "v" },
-    { w: "NEON",   r: 3, c: 3, dir: "v" },
-    { w: "EKMEK",  r: 4, c: 3, dir: "h" } ] },
+    { w: "NEON",   r: 3, c: 3, dir: "v" } ] },
 ];
 const TOTAL_WORDS = LEVELS.reduce((a, l) => a + l.words.length, 0);
 const START_COINS = 240;
@@ -58,6 +54,9 @@ function needNick() {
   saveNick();
   if (!S.nick) { msg($("#home-msg"), "Önce bir isim yaz", true); return false; }
   msg($("#home-msg"), ""); return true;
+}
+function unfoundWords() {
+  return LEVELS[S.li].words.filter((wd, i) => !S.gw.found[i]).map(wd => wd.w);
 }
 
 /* ---------------- liderlik ---------------- */
@@ -98,8 +97,8 @@ function renderGrid(popKeys) {
   const box = $("#crossword");
   box.style.gridTemplateColumns = `repeat(${g.cols},1fr)`;
   let html = "";
-  for (let r = g.minR; r <= g.minR + g.rows - 1; r++) {
-    for (let c = g.minC; c <= g.minC + g.cols - 1; c++) {
+  for (let r = g.minR; r < g.minR + g.rows; r++) {
+    for (let c = g.minC; c < g.minC + g.cols; c++) {
       const cell = g.cells.get(r + "," + c);
       if (!cell) { html += `<div class="cx-cell"></div>`; continue; }
       const pop = popKeys && popKeys.has(r + "," + c) ? " pop" : "";
@@ -108,17 +107,13 @@ function renderGrid(popKeys) {
   }
   box.innerHTML = html;
 }
-function currentWord() {
-  const lv = LEVELS[S.li];
-  for (let i = 0; i < lv.words.length; i++) if (!S.gw.found[i]) return i;
-  return -1;
-}
 
-/* ---------------- çark ---------------- */
+/* ---------------- sabit çark ---------------- */
 function newWheel() {
-  const wi = currentWord();
-  if (wi < 0) return;
-  S.wheel = shuffleArr(LEVELS[S.li].words[wi].w.split(""));
+  // bölümün TÜM kelimelerinin harfleri — bölüm boyunca değişmez
+  const letters = [];
+  LEVELS[S.li].words.forEach(wd => letters.push(...wd.w.split("")));
+  S.wheel = shuffleArr(letters);
   S.sel = [];
   renderWheel(); renderPill();
 }
@@ -130,38 +125,53 @@ function wheelPos(i) {
 }
 function renderWheel() {
   const box = $("#letters");
+  const n = S.wheel.length;
+  const wpx = $("#wheel").clientWidth || 220;
+  // çark sığsın diye harf sayısı arttıkça daireler küçülür
+  const ringMax = 2 * (WHEEL_R / 100) * wpx * Math.tan(Math.PI / n) * 0.95;
+  const dpx = Math.max(26, Math.min(wpx * 0.23, ringMax));
+  S.letterD = (dpx / wpx) * 100;
   box.innerHTML = S.wheel.map((ch, i) => {
     const p = wheelPos(i);
-    return `<div class="letter" data-i="${i}" style="left:${p.x}%;top:${p.y}%">${ch}</div>`;
+    return `<div class="letter" data-i="${i}" style="left:${p.x}%;top:${p.y}%;width:${dpx}px;height:${dpx}px;font-size:${Math.max(13, Math.round(dpx * 0.46))}px">${ch}</div>`;
   }).join("");
   drawLines();
 }
 function renderPill() {
-  const wi = currentWord();
-  const target = wi < 0 ? "" : LEVELS[S.li].words[wi].w;
   const typed = S.sel.map(i => S.wheel[i]).join("");
-  const txt = typed || target.split("").map(() => "•").join(" ");
-  $("#pill-txt").textContent = txt;
-  $("#pill-txt").style.letterSpacing = typed ? "6px" : "3px";
+  const el = $("#pill-txt");
+  if (typed) {
+    el.textContent = typed; el.classList.remove("ph");
+    el.style.letterSpacing = "6px";
+  } else {
+    const unf = unfoundWords();
+    const n = unf.length ? Math.min(...unfoundLen(unf)) : 3;
+    el.textContent = "•".repeat(Math.min(n, 9));
+    el.classList.add("ph");
+    el.style.letterSpacing = "3px";
+  }
 }
+function unfoundLen(arr) { return arr.map(w => w.length); }
 function drawLines() {
   const svg = $("#wlines");
-  if (S.sel.length < 1) { svg.innerHTML = ""; return; }
-  const pts = S.sel.map(i => { const p = wheelPos(i); return `${p.x},${p.y}`; }).join(" ");
-  const dots = S.sel.map(i => { const p = wheelPos(i); return `<circle cx="${p.x}" cy="${p.y}" r="2.2"/>`; }).join("");
-  svg.innerHTML = `<polyline points="${pts}"/>${dots}`;
+  if (S.sel.length < 1) { svg.innerHTML = ""; }
+  else {
+    const pts = S.sel.map(i => { const p = wheelPos(i); return `${p.x},${p.y}`; }).join(" ");
+    const dots = S.sel.map(i => { const p = wheelPos(i); return `<circle cx="${p.x}" cy="${p.y}" r="2.2"/>`; }).join("");
+    svg.innerHTML = `<polyline points="${pts}"/>${dots}`;
+  }
   $$("#letters .letter").forEach(el => {
-    const i = +el.dataset.i;
-    el.classList.toggle("sel", S.sel.includes(i));
+    el.classList.toggle("sel", S.sel.includes(+el.dataset.i));
   });
 }
 function hitLetter(e) {
   const box = $("#wheel").getBoundingClientRect();
   const x = (e.clientX - box.left) / box.width * 100;
   const y = (e.clientY - box.top) / box.height * 100;
+  const th = Math.max(7, (S.letterD || 20) / 2 + 2);
   for (let i = 0; i < S.wheel.length; i++) {
     const p = wheelPos(i);
-    if (Math.hypot(p.x - x, p.y - y) < 12) return i;
+    if (Math.hypot(p.x - x, p.y - y) < th) return i;
   }
   return -1;
 }
@@ -169,25 +179,27 @@ function pushLetter(i) {
   if (S.locked || S.over || i < 0 || S.sel.includes(i)) return;
   S.sel.push(i);
   drawLines(); renderPill();
-  const wi = currentWord();
-  const target = wi < 0 ? "" : LEVELS[S.li].words[wi].w;
-  if (S.sel.length === target.length) submitWord(target);
+  const typed = up(S.sel.map(x => S.wheel[x]).join(""));
+  const unfound = unfoundWords().map(up);
+  if (!unfound.length) return;
+  if (unfound.includes(typed)) return submitSuccess(typed);           // kelime tamam
+  if (unfound.some(w => w.startsWith(typed))) return;                 // doğru gidiyor
+  submitFail();                                                       // yanlış harf
 }
-function submitWord(target) {
-  const typed = up(S.sel.map(i => S.wheel[i]).join(""));
-  if (typed === up(target)) success();
-  else {
-    S.locked = true;
-    $("#pill").classList.add("bad");
-    setTimeout(() => {
-      $("#pill").classList.remove("bad");
-      S.sel = []; drawLines(); renderPill(); S.locked = false;
-    }, 340);
-  }
+function submitFail() {
+  S.locked = true;
+  $("#pill").classList.add("bad");
+  setTimeout(() => {
+    $("#pill").classList.remove("bad");
+    S.sel = []; drawLines(); renderPill(); S.locked = false;
+  }, 340);
 }
-function success() {
-  const wi = currentWord();
+function submitSuccess(typed) {
+  const wi = LEVELS[S.li].words.findIndex((wd, i) => !S.gw.found[i] && up(wd.w) === typed);
   if (wi < 0) return;
+  success(wi);
+}
+function success(wi) {
   const wd = LEVELS[S.li].words[wi];
   S.gw.found[wi] = true;
   const keys = new Set();
@@ -201,13 +213,13 @@ function success() {
   S.solved++; S.coins += 10;
   renderGrid(keys); updateHUD();
   $("#pill").classList.add("ok");
-  S.sel = []; drawLines();
+  S.sel = []; drawLines(); renderPill();
   setTimeout(() => $("#pill").classList.remove("ok"), 350);
 
   if (S.mode === "room") postProgress(false);
 
-  const allFound = S.gw.found.every(Boolean);
-  if (allFound) {
+  if (S.gw.found.every(Boolean)) {
+    // bölüm tamam — çark ancak şimdi değişir
     S.locked = true;
     if (S.li >= LEVELS.length - 1) {
       toast("HEPSİ BİTTİ! 🎉");
@@ -221,8 +233,7 @@ function success() {
       }, 1000);
     }
   } else {
-    setTimeout(() => { newWheel(); S.locked = false; }, 320);
-    S.locked = true;
+    renderPill();   // çark aynı kalır, sadece seçim temizlenir
   }
 }
 function toast(t) {
@@ -500,6 +511,9 @@ wheelEl.addEventListener("pointermove", e => {
 });
 ["pointerup", "pointercancel"].forEach(ev =>
   wheelEl.addEventListener(ev, () => { dragging = false; }));
+window.addEventListener("resize", () => {
+  if (!$("#view-game").classList.contains("hidden") && !S.locked) renderWheel();
+});
 
 /* tuşlar */
 $("#btn-del").onclick = () => {
@@ -514,20 +528,22 @@ $("#btn-shuffle").onclick = () => {
 $("#btn-hint").onclick = () => {
   if (S.locked || S.over) return;
   if (S.coins < 40) { toast("Jeton yok 😅"); return; }
-  const wi = currentWord(); if (wi < 0) return;
-  const wd = LEVELS[S.li].words[wi];
-  for (let k = 0; k < wd.w.length; k++) {
-    const r = wd.r + (wd.dir === "v" ? k : 0);
-    const c = wd.c + (wd.dir === "h" ? k : 0);
-    const cell = S.gw.cells.get(r + "," + c);
-    if (cell && !cell.shown) {
-      cell.shown = true;
-      const keys = new Set([r + "," + c]);
-      renderGrid(keys);
-      S.coins -= 40; S.hints++; updateHUD();
-      toast("💡 -40 jeton");
-      if (S.mode === "room") postProgress(false);
-      return;
+  const lv = LEVELS[S.li];
+  for (let wi = 0; wi < lv.words.length; wi++) {
+    if (S.gw.found[wi]) continue;
+    const wd = lv.words[wi];
+    for (let k = 0; k < wd.w.length; k++) {
+      const r = wd.r + (wd.dir === "v" ? k : 0);
+      const c = wd.c + (wd.dir === "h" ? k : 0);
+      const cell = S.gw.cells.get(r + "," + c);
+      if (cell && !cell.shown) {
+        cell.shown = true;
+        renderGrid(new Set([r + "," + c]));
+        S.coins -= 40; S.hints++; updateHUD();
+        toast("💡 -40 jeton");
+        if (S.mode === "room") postProgress(false);
+        return;
+      }
     }
   }
 };
