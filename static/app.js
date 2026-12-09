@@ -37,12 +37,13 @@ const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&
 async function loadBoard() {
   try {
     const d = await (await fetch(API + "/api/leaderboard")).json();
+    const rows = d.board.filter(e => !String(e.mode || "").startsWith("harf")).slice(0, 15);
     const medals = ["🥇", "🥈", "🥉"];
-    $("#board").innerHTML = d.board.map((e, i) =>
+    $("#board").innerHTML = rows.map((e, i) =>
       `<li><span class="medal">${medals[i] || (i + 1) + "."}</span>
        <span class="who">${esc(e.name)}</span>
        <span class="meta"><b>${e.wpm}</b> kel/dk · ${e.acc}% · ${e.time}sn</span></li>`).join("");
-    $("#board-empty").classList.toggle("hidden", d.board.length > 0);
+    $("#board-empty").classList.toggle("hidden", rows.length > 0);
   } catch (e) { /* sunucu yok */ }
 }
 
