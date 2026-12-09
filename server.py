@@ -108,6 +108,9 @@ def public_state(room):
         return {
             "server_time": time.time(),
             "code": room["code"],
+            "game": room.get("game", "yazi"),
+            "seed": room.get("seed", 0),
+            "duration": room.get("duration", 0),
             "status": room["status"],
             "start_at": room["start_at"],
             "text": room["text"],
@@ -115,7 +118,8 @@ def public_state(room):
             "players": [
                 {"pid": p["pid"], "name": p["name"], "progress": round(p["progress"], 4),
                  "wpm": round(p["wpm"]), "acc": round(p["acc"]), "done": p["done"],
-                 "place": p["place"], "elapsed": round(p.get("elapsed", 0.0), 1), "me": False}
+                 "place": p["place"], "elapsed": round(p.get("elapsed", 0.0), 1),
+                 "stats": p.get("stats", {}), "me": False}
                 for p in (room["players"][i] for i in room["order"]) if p["pid"] in room["players"]
             ],
         }
@@ -130,16 +134,23 @@ def broadcast(room):
             pass
 
 
-def create_room(name):
+def create_room(name, game="yazi", duration=120):
     with rooms_lock:
         for _ in range(50):
             code = "".join(random.choice(CODE_CHARS) for _ in range(5))
             if code not in rooms:
                 break
         pid = uuid.uuid4().hex[:10]
+        game = "harf" if str(game).startswith("harf") else "yazi"
+        try:
+            duration = max(10, min(600, int(duration)))
+        except Exception:
+            duration = 120
         room = {"code": code, "text": pick_text(), "status": "lobby", "start_at": 0.0,
                 "players": {}, "order": [], "subs": {}, "created": time.time(),
-                "host": pid, "results_saved": False}
+                "host": pid, "results_saved": False, "game": game,
+                "seed": random.getrandbits(31),          # herkes aynı bulmacayı görür
+                "duration": duration if game == "harf" else 0}
         room["players"][pid] = {"pid": pid, "name": name or "İsimsiz", "progress": 0.0,
                                 "wpm": 0.0, "acc": 100.0, "done": False, "place": None,
                                 "finish_t": 0.0, "elapsed": 0.0}
@@ -306,7 +317,7 @@ class Handler(SimpleHTTPRequestHandler):
                                if entry in board(100) else None})
         if u.path == "/api/room":
             name = (b.get("name") or "İsimsiz")[:14]
-            room, pid = create_room(name)
+            room, pid = create_room(name, b.get("game"), b.get("duration", 120))
             broadcast(room)
             return self.jsend({"code": room["code"], "pid": pid, "text": room["text"]})
         if u.path == "/api/join":
@@ -331,6 +342,9 @@ class Handler(SimpleHTTPRequestHandler):
             p["progress"] = max(0.0, min(1.0, float(b.get("progress", 0))))
             p["wpm"] = float(b.get("wpm", 0))
             p["acc"] = float(b.get("acc", 100))
+            if isinstance(b.get("stats"), dict):
+                p["stats"] = {k: v for k, v in b["stats"].items()
+                              if isinstance(k, str) and isinstance(v, (int, float, str, bool))}
             if b.get("done") and not p["done"]:
                 p["done"] = True
                 p["finish_t"] = time.time()
