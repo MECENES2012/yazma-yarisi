@@ -3,6 +3,11 @@
 Telefonda da oynanan, **çevrimiçi** hızlı yazma yarışı.
 Tek oyunculu (botlara karşı) ve **oda kurup arkadaşlarını davet etme** modu var.
 
+İki oyun tek adreste:
+
+- 🏎️ **Hızlı Yazma Yarışı** → `/index.html`
+- 🎈 **Harf 2048** → `/harf.html` (eşleşen harfleri birleştir, pembe daire teması, online oda)
+
 ## Özellikler
 
 - **Tek Oyunculu Yarış** — 3 bot rakibe karşı yazarsın, arabalar hızına göre ilerler
