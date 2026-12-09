@@ -318,7 +318,9 @@ class Handler(SimpleHTTPRequestHandler):
                                if entry in board(100) else None})
         if u.path == "/api/room":
             name = (b.get("name") or "İsimsiz")[:14]
-            room, pid = create_room(name, b.get("game"), b.get("duration", 120))
+            g = str(b.get("game") or "yazi").lower()
+            dur = b.get("duration", 180 if g.startswith("kelime") else 120)
+            room, pid = create_room(name, b.get("game"), dur)
             broadcast(room)
             return self.jsend({"code": room["code"], "pid": pid, "text": room["text"]})
         if u.path == "/api/join":
