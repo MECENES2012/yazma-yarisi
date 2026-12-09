@@ -1,6 +1,22 @@
 [
  {
   "name": "Furkan",
+  "wpm": 4290,
+  "acc": 39,
+  "mode": "kelime",
+  "time": 0.0,
+  "date": "09.12.2026"
+ },
+ {
+  "name": "Furkan",
+  "wpm": 1980,
+  "acc": 18,
+  "mode": "kelime",
+  "time": 0.0,
+  "date": "09.12.2026"
+ },
+ {
+  "name": "Furkan",
   "wpm": 1410,
   "acc": 6,
   "mode": "harf",
@@ -45,6 +61,38 @@
   "acc": 1,
   "mode": "oda",
   "time": 10.9,
+  "date": "09.12.2026"
+ },
+ {
+  "name": "Mert",
+  "wpm": 110,
+  "acc": 1,
+  "mode": "oda",
+  "time": 10.9,
+  "date": "09.12.2026"
+ },
+ {
+  "name": "Furkan",
+  "wpm": 110,
+  "acc": 1,
+  "mode": "oda",
+  "time": 10.9,
+  "date": "09.12.2026"
+ },
+ {
+  "name": "Mert",
+  "wpm": 110,
+  "acc": 1,
+  "mode": "oda",
+  "time": 15.1,
+  "date": "09.12.2026"
+ },
+ {
+  "name": "Furkan",
+  "wpm": 110,
+  "acc": 1,
+  "mode": "oda",
+  "time": 15.2,
   "date": "09.12.2026"
  },
  {
