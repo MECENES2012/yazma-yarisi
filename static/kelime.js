@@ -6,21 +6,18 @@ const API = "";
 const RACE_TIME = 120;
 
 /* ---------------- seviyeler ----------------
-   Her bölümün çarkı SABİTTİR: bölümün tüm kelimelerinin harfleri karışık durur,
-   kelime bulununca çark değişmez. Harf toplamı çarka sığsın diye bölüm başına 3 kelime. */
+   Her bölüm bir HARF HAVUZUDUR: çarktaki harfler bölüm boyunca sabit kalır ve
+   o harflerle kurulabilecek TÜM kelimeleri bulmak gerekir (anagram avı).
+   Zorluk artar: kelime sayısı ve havuz boyutu büyür. */
 const LEVELS = [
-  { name: "ŞEHİR 1", words: [            // 4+5+4 = 13 harf
-    { w: "KAPI",   r: 0, c: 2, dir: "h" },
-    { w: "KALEM",  r: 0, c: 2, dir: "v" },
-    { w: "ELMA",   r: 2, c: 1, dir: "h" } ] },
-  { name: "GÜN BATIMI 2", words: [       // 5+4+4 = 13 harf
-    { w: "BALIK",  r: 2, c: 1, dir: "h" },
-    { w: "KİLO",   r: 0, c: 3, dir: "v" },
-    { w: "OKUL",   r: 3, c: 3, dir: "h" } ] },
-  { name: "DENİZ 3", words: [            // 5+3+4 = 12 harf
-    { w: "DENİZ",  r: 3, c: 1, dir: "h" },
-    { w: "ADA",    r: 2, c: 1, dir: "v" },
-    { w: "NEON",   r: 3, c: 3, dir: "v" } ] },
+  { name: "BÖLÜM 1", pool: "TARA",  words: ["TARA", "ARTA", "ARA", "ATA", "AT"] },
+  { name: "BÖLÜM 2", pool: "PARA",  words: ["PARA", "ARAP", "ARPA", "ARA"] },
+  { name: "BÖLÜM 3", pool: "KAPI",  words: ["KAPI", "AKIP", "API", "AK"] },
+  { name: "BÖLÜM 4", pool: "KİTAP", words: ["KİTAP", "TAKİP", "KİP", "TİP", "KAT"] },
+  { name: "BÖLÜM 5", pool: "TARAK", words: ["TARAK", "KARAT", "KATAR", "ATAK", "TAKA", "KARA"] },
+  { name: "BÖLÜM 6", pool: "SAHİP", words: ["SAHİP", "HİSAP", "HAP", "PİS", "SAH", "HİS"] },
+  { name: "BÖLÜM 7", pool: "SOFRA", words: ["SOFRA", "FORSA", "FOR", "SAR", "AS"] },
+  { name: "BÖLÜM 8", pool: "BAKIR", words: ["BAKIR", "KABIR", "KIR", "AK"] },
 ];
 const TOTAL_WORDS = LEVELS.reduce((a, l) => a + l.words.length, 0);
 const START_COINS = 240;
@@ -56,8 +53,9 @@ function needNick() {
   msg($("#home-msg"), ""); return true;
 }
 function unfoundWords() {
-  return LEVELS[S.li].words.filter((wd, i) => !S.gw.found[i]).map(wd => wd.w);
+  return S.gw.rows.filter(r => !r.found).map(r => r.w);
 }
+const popKey = (wi, k) => wi + ":" + k;
 
 /* ---------------- liderlik ---------------- */
 async function loadBoard() {
@@ -76,43 +74,28 @@ async function loadBoard() {
 /* ---------------- krossword ---------------- */
 function buildLevel(li) {
   const lv = LEVELS[li];
-  const cells = new Map();
-  let minR = 99, maxR = -1, minC = 99, maxC = -1;
-  lv.words.forEach((wd, wi) => {
-    for (let k = 0; k < wd.w.length; k++) {
-      const r = wd.r + (wd.dir === "v" ? k : 0);
-      const c = wd.c + (wd.dir === "h" ? k : 0);
-      const key = r + "," + c;
-      const old = cells.get(key);
-      cells.set(key, { ch: wd.w[k], wi, shown: old ? old.shown : false });
-      minR = Math.min(minR, r); maxR = Math.max(maxR, r);
-      minC = Math.min(minC, c); maxC = Math.max(maxC, c);
-    }
-  });
-  S.gw = { rows: maxR - minR + 1, cols: maxC - minC + 1, minR, minC, cells,
-           found: lv.words.map(() => false) };
+  const rows = lv.words.map((w, wi) => ({
+    w, wi, found: false,
+    cells: w.split("").map((ch, k) => ({ ch, k, shown: false })),
+  }));
+  S.gw = { rows, maxLen: Math.max(...lv.words.map(w => w.length)) };
 }
 function renderGrid(popKeys) {
   const g = S.gw;
   const box = $("#crossword");
-  box.style.gridTemplateColumns = `repeat(${g.cols},1fr)`;
-  let html = "";
-  for (let r = g.minR; r < g.minR + g.rows; r++) {
-    for (let c = g.minC; c < g.minC + g.cols; c++) {
-      const cell = g.cells.get(r + "," + c);
-      if (!cell) { html += `<div class="cx-cell"></div>`; continue; }
-      const pop = popKeys && popKeys.has(r + "," + c) ? " pop" : "";
-      html += `<div class="cx-cell slot${cell.shown ? " filled" : ""}${pop}">${cell.shown ? cell.ch : ""}</div>`;
-    }
-  }
-  box.innerHTML = html;
+  box.style.setProperty("--max", g.maxLen);
+  box.innerHTML = g.rows.map(row =>
+    `<div class="cx-row">${row.cells.map(c => {
+      const pop = popKeys && popKeys.has(popKey(row.wi, c.k)) ? " pop" : "";
+      return `<div class="cx-cell slot${c.shown ? " filled" : ""}${pop}">${c.shown ? c.ch : ""}</div>`;
+    }).join("")}</div>`).join("");
 }
 
 /* ---------------- sabit çark ---------------- */
 function newWheel() {
-  // bölümün TÜM kelimelerinin harfleri — bölüm boyunca değişmez
-  const letters = [];
-  LEVELS[S.li].words.forEach(wd => letters.push(...wd.w.split("")));
+  // bölümün harf havuzu — bölüm boyunca değişmez
+  const lv = LEVELS[S.li];
+  const letters = (lv.pool || String(lv.words[0])).split("");
   S.wheel = shuffleArr(letters);
   S.sel = [];
   renderWheel(); renderPill();
@@ -195,21 +178,15 @@ function submitFail() {
   }, 340);
 }
 function submitSuccess(typed) {
-  const wi = LEVELS[S.li].words.findIndex((wd, i) => !S.gw.found[i] && up(wd.w) === typed);
+  const wi = S.gw.rows.findIndex(r => !r.found && up(r.w) === typed);
   if (wi < 0) return;
   success(wi);
 }
 function success(wi) {
-  const wd = LEVELS[S.li].words[wi];
-  S.gw.found[wi] = true;
+  const row = S.gw.rows[wi];
+  row.found = true;
   const keys = new Set();
-  for (let k = 0; k < wd.w.length; k++) {
-    const r = wd.r + (wd.dir === "v" ? k : 0);
-    const c = wd.c + (wd.dir === "h" ? k : 0);
-    const key = r + "," + c;
-    const cell = S.gw.cells.get(key);
-    if (cell) { cell.shown = true; keys.add(key); }
-  }
+  row.cells.forEach(c => { c.shown = true; keys.add(popKey(wi, c.k)); });
   S.solved++; S.coins += 10;
   renderGrid(keys); updateHUD();
   $("#pill").classList.add("ok");
@@ -218,14 +195,14 @@ function success(wi) {
 
   if (S.mode === "room") postProgress(false);
 
-  if (S.gw.found.every(Boolean)) {
+  if (S.gw.rows.every(r => r.found)) {
     // bölüm tamam — çark ancak şimdi değişir
     S.locked = true;
     if (S.li >= LEVELS.length - 1) {
       toast("HEPSİ BİTTİ! 🎉");
       setTimeout(() => { S.locked = false; finish(); }, 900);
     } else {
-      toast("SEVİYE TAMAM ✓");
+      toast("BÖLÜM TAMAM ✓");
       setTimeout(() => {
         S.li++; buildLevel(S.li); renderGrid(); newWheel();
         $("#km-level").textContent = LEVELS[S.li].name;
@@ -528,22 +505,16 @@ $("#btn-shuffle").onclick = () => {
 $("#btn-hint").onclick = () => {
   if (S.locked || S.over) return;
   if (S.coins < 40) { toast("Jeton yok 😅"); return; }
-  const lv = LEVELS[S.li];
-  for (let wi = 0; wi < lv.words.length; wi++) {
-    if (S.gw.found[wi]) continue;
-    const wd = lv.words[wi];
-    for (let k = 0; k < wd.w.length; k++) {
-      const r = wd.r + (wd.dir === "v" ? k : 0);
-      const c = wd.c + (wd.dir === "h" ? k : 0);
-      const cell = S.gw.cells.get(r + "," + c);
-      if (cell && !cell.shown) {
-        cell.shown = true;
-        renderGrid(new Set([r + "," + c]));
-        S.coins -= 40; S.hints++; updateHUD();
-        toast("💡 -40 jeton");
-        if (S.mode === "room") postProgress(false);
-        return;
-      }
+  for (const row of S.gw.rows) {
+    if (row.found) continue;
+    const cell = row.cells.find(c => !c.shown);
+    if (cell) {
+      cell.shown = true;
+      renderGrid(new Set([popKey(row.wi, cell.k)]));
+      S.coins -= 40; S.hints++; updateHUD();
+      toast("💡 -40 jeton");
+      if (S.mode === "room") postProgress(false);
+      return;
     }
   }
 };
