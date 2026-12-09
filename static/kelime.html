@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f7b0c9">
+<title>Kelime Bulmaca 🔤</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kelime.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%23E5199B'/><text x='50' y='68' font-size='48' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'>K</text></svg>">
+</head>
+<body class="km-body">
+
+<!-- şehir manzarası -->
+<svg id="skyline" viewBox="0 0 400 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe3b8"/>
+      <stop offset=".38" stop-color="#ffb9c9"/>
+      <stop offset=".72" stop-color="#f79ac0"/>
+      <stop offset="1" stop-color="#c774b8"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="240" fill="url(#skyg)"/>
+  <circle cx="305" cy="118" r="36" fill="#fff4d2" opacity=".95"/>
+  <circle cx="305" cy="118" r="52" fill="#fff4d2" opacity=".3"/>
+  <g fill="#41245c">
+    <rect x="-5" y="152" width="44" height="90"/>
+    <rect x="44" y="176" width="30" height="66"/>
+    <rect x="80" y="140" width="26" height="102"/>
+    <rect x="334" y="164" width="34" height="78"/>
+    <rect x="372" y="184" width="34" height="58"/>
+    <!-- galata kulesi -->
+    <rect x="116" y="122" width="22" height="120"/>
+    <polygon points="112,122 142,122 127,96"/>
+    <rect x="124" y="86" width="6" height="12"/>
+    <!-- cami -->
+    <rect x="196" y="192" width="84" height="50"/>
+    <path d="M204 192 Q238 148 272 192 Z"/>
+    <rect x="192" y="150" width="6" height="92"/>
+    <path d="M195 150 Q195 140 195 132 L195 150 Z"/>
+    <polygon points="192.5,150 197.5,150 195,134"/>
+    <rect x="278" y="156" width="6" height="86"/>
+    <polygon points="275.5,156 280.5,156 278,140"/>
+    <rect x="235" y="152" width="6" height="42"/>
+    <polygon points="232.5,152 237.5,152 235,138"/>
+  </g>
+  <g fill="#ffd98a" opacity=".85">
+    <rect x="12" y="164" width="5" height="7"/><rect x="24" y="164" width="5" height="7"/>
+    <rect x="12" y="180" width="5" height="7"/><rect x="24" y="196" width="5" height="7"/>
+    <rect x="86" y="152" width="5" height="7"/><rect x="96" y="168" width="5" height="7"/>
+    <rect x="342" y="176" width="5" height="7"/><rect x="354" y="192" width="5" height="7"/>
+    <rect x="206" y="204" width="6" height="8"/><rect x="224" y="204" width="6" height="8"/>
+    <rect x="252" y="204" width="6" height="8"/><rect x="266" y="220" width="6" height="8"/>
+    <rect x="206" y="220" width="6" height="8"/>
+  </g>
+</svg>
+
+<div id="app">
+
+  <!-- ================= ANA MENÜ ================= -->
+  <section id="view-home" class="view">
+    <div class="km-logo">
+      <div class="cross-ico" aria-hidden="true">
+        <span class="cx on">K</span><span class="cx">E</span><span class="cx">L</span>
+        <span class="cx">İ</span><span class="cx on">M</span><span class="cx">E</span>
+      </div>
+      <h1>Kelime <span>Bulmaca</span></h1>
+      <p class="tag">Harfleri birleştir, kelimeleri bul, şehri aydınlat!</p>
+    </div>
+
+    <input id="nick" class="field" maxlength="14" placeholder="Adın (örn: Furkan)" autocomplete="off">
+    <div class="menu">
+      <button id="btn-solo" class="btn big">▶ Tek Oyunculu</button>
+      <button id="btn-create" class="btn big">➕ Oda Kur</button>
+      <div class="joinrow">
+        <input id="join-code" class="field" maxlength="5" placeholder="KOD" autocapitalize="characters" autocomplete="off">
+        <button id="btn-join" class="btn">Katıl</button>
+      </div>
+      <p id="home-msg" class="msg"></p>
+      <div class="switchrow">
+        <a class="switch" href="index.html">🏁 Yazma Yarışı</a>
+        <a class="switch" href="harf.html">🎈 Harf 2048</a>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>🏆 En Yüksek Skorlar</h2>
+      <ol id="board"></ol>
+      <p id="board-empty" class="msg hidden">Henüz kayıt yok — ilk bulmacayı sen çöz!</p>
+    </div>
+  </section>
+
+  <!-- ================= LOBİ ================= -->
+  <section id="view-lobby" class="view hidden">
+    <h2>Oda Kodu: <b id="lobby-code" class="code">-----</b></h2>
+    <p class="msg">Arkadaşların ana menüden bu kodla katılabilir</p>
+    <ul id="players" class="players"></ul>
+    <p id="lobby-wait" class="msg">Oyuncular bekleniyor…</p>
+    <div class="menu">
+      <button id="btn-start" class="btn big hidden">🎮 Başlat (120 sn)</button>
+      <button id="btn-leave" class="btn ghost">Ana Menü</button>
+    </div>
+  </section>
+
+  <!-- ================= OYUN ================= -->
+  <section id="view-game" class="view hidden">
+    <div class="km-top">
+      <button id="btn-back" class="ico" title="Ana menü">←</button>
+      <div id="km-level" class="lvl">ŞEHİR 1</div>
+      <div class="hud-chip">🛒 <b id="hud-coins">240</b></div>
+      <div class="hud-chip time hidden">⏱ <b id="hud-time">120</b></div>
+    </div>
+
+    <div id="rivals" class="hidden"></div>
+
+    <div id="crossword"></div>
+
+    <div id="pill"><span id="pill-txt"></span></div>
+
+    <div id="wheel">
+      <svg id="wlines" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+      <div id="letters"></div>
+    </div>
+
+    <div id="wbtns">
+      <button id="btn-shuffle" class="wbtn" title="Karıştır">🔀</button>
+      <button id="btn-del" class="wbtn" title="Sil">⌫</button>
+      <button id="btn-hint" class="wbtn hint" title="İpucu">💡<span>40</span></button>
+    </div>
+
+    <div id="toast" class="hidden"></div>
+    <div id="countdown" class="hidden">3</div>
+
+    <div id="results" class="overlay hidden">
+      <div class="card">
+        <h2 id="res-title">Tebrikler! 🔤</h2>
+        <div id="res-list"></div>
+        <div class="res-stats">
+          <div><span>PUAN</span><b id="res-score">0</b></div>
+          <div><span>KELİME</span><b id="res-words">0</b></div>
+          <div><span>JETON</span><b id="res-coins">240</b></div>
+        </div>
+        <p id="res-rank" class="msg hidden"></p>
+        <div class="menu row">
+          <button id="btn-again" class="btn">🔁 Tekrar</button>
+          <button id="btn-home" class="btn ghost">Ana Menü</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+<script src="kelime.js"></script>
+</body>
+</html>
