@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f2c9e6">
+<title>Harf 2048 — Birleştir 🎈</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="harf.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%23E5199B'/><text x='50' y='68' font-size='52' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'>H</text></svg>">
+</head>
+<body class="harf-body">
+<div id="app">
+
+  <!-- ================= ANA MENÜ ================= -->
+  <section id="view-home" class="view">
+    <div class="logo-nodes" aria-label="OYUN">
+      <svg viewBox="0 0 240 200" class="nodes-svg">
+        <line x1="120" y1="52" x2="60" y2="105" class="nlink"/>
+        <line x1="120" y1="52" x2="182" y2="100" class="nlink"/>
+        <line x1="60" y1="105" x2="122" y2="160" class="nlink"/>
+        <line x1="182" y1="100" x2="122" y2="160" class="nlink"/>
+        <g class="node"><circle cx="120" cy="52" r="40"/><text x="120" y="66">Y</text></g>
+        <g class="node"><circle cx="60" cy="105" r="40"/><text x="60" y="119">O</text></g>
+        <g class="node"><circle cx="182" cy="100" r="40"/><text x="182" y="114">U</text></g>
+        <g class="node"><circle cx="122" cy="160" r="40"/><text x="122" y="174">N</text></g>
+      </svg>
+      <h1>Harf <span>2048</span></h1>
+      <p class="tag">Eşleşen harfleri birleştir, zinciri büyüt!</p>
+    </div>
+
+    <input id="nick" class="field" maxlength="14" placeholder="Adın (örn: Furkan)" autocomplete="off">
+    <div class="menu">
+      <button id="btn-solo" class="btn big">▶ Tek Oyunculu</button>
+      <button id="btn-create" class="btn big">➕ Oda Kur</button>
+      <div class="joinrow">
+        <input id="join-code" class="field" maxlength="5" placeholder="KOD" autocapitalize="characters" autocomplete="off">
+        <button id="btn-join" class="btn">Katıl</button>
+      </div>
+      <p id="home-msg" class="msg"></p>
+      <a class="switch" href="index.html">🏁 Hızlı Yazma Yarışı'na geç</a>
+    </div>
+
+    <div class="panel">
+      <h2>🏆 En Yüksek Skorlar</h2>
+      <ol id="board"></ol>
+      <p id="board-empty" class="msg hidden">Henüz kayıt yok — ilk yarışan sen ol!</p>
+    </div>
+  </section>
+
+  <!-- ================= LOBİ ================= -->
+  <section id="view-lobby" class="view hidden">
+    <h2>Oda Kodu: <b id="lobby-code" class="code">-----</b></h2>
+    <p class="msg">Arkadaşların ana menüden bu kodla katılabilir</p>
+    <ul id="players" class="players"></ul>
+    <p id="lobby-wait" class="msg">Oyuncular bekleniyor…</p>
+    <div class="menu">
+      <button id="btn-start" class="btn big hidden">🎮 Yarışı Başlat (120 sn)</button>
+      <button id="btn-leave" class="btn ghost">Ana Menü</button>
+    </div>
+  </section>
+
+  <!-- ================= OYUN ================= -->
+  <section id="view-game" class="view hidden">
+    <div class="hud">
+      <div class="hud-item"><span>SKOR</span><b id="hud-score">0</b></div>
+      <div class="hud-item"><span>EN İYİ</span><b id="hud-best">A</b></div>
+      <div class="hud-item"><span>SÜRE</span><b id="hud-time">∞</b><i id="hud-time-lbl">sn</i></div>
+    </div>
+
+    <div id="rivals" class="hidden"></div>
+
+    <div id="board-wrap">
+      <svg id="links" preserveAspectRatio="none"></svg>
+      <div id="grid-bg"></div>
+      <div id="tiles"></div>
+      <div id="gain-pop"></div>
+      <div id="countdown" class="hidden">3</div>
+    </div>
+
+    <div id="tip" class="msg">Kaydır veya ▲▼◀▶ tuşlarıyla birleştir</div>
+    <div id="dpad">
+      <button class="dbtn" data-dir="up">▲</button>
+      <button class="dbtn" data-dir="left">◀</button>
+      <button class="dbtn" data-dir="down">▼</button>
+      <button class="dbtn" data-dir="right">▶</button>
+    </div>
+
+    <div id="results" class="overlay hidden">
+      <div class="card">
+        <h2 id="res-title">Oyun Bitti</h2>
+        <div id="res-list"></div>
+        <div class="res-stats">
+          <div><span>SKOR</span><b id="res-score">0</b></div>
+          <div><span>EN İYİ</span><b id="res-best">A</b></div>
+          <div><span>HAMLE</span><b id="res-moves">0</b></div>
+        </div>
+        <p id="res-rank" class="msg hidden"></p>
+        <div class="menu row">
+          <button id="btn-again" class="btn">🔁 Tekrar</button>
+          <button id="btn-home" class="btn ghost">Ana Menü</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+<script src="harf.js"></script>
+</body>
+</html>
