@@ -141,7 +141,8 @@ def create_room(name, game="yazi", duration=120):
             if code not in rooms:
                 break
         pid = uuid.uuid4().hex[:10]
-        game = "harf" if str(game).startswith("harf") else "yazi"
+        g = str(game or "yazi").lower()
+        game = g if g in ("yazi", "harf", "kelime") else "yazi"
         try:
             duration = max(10, min(600, int(duration)))
         except Exception:
@@ -150,7 +151,7 @@ def create_room(name, game="yazi", duration=120):
                 "players": {}, "order": [], "subs": {}, "created": time.time(),
                 "host": pid, "results_saved": False, "game": game,
                 "seed": random.getrandbits(31),          # herkes aynı bulmacayı görür
-                "duration": duration if game == "harf" else 0}
+                "duration": duration if game in ("harf", "kelime") else 0}
         room["players"][pid] = {"pid": pid, "name": name or "İsimsiz", "progress": 0.0,
                                 "wpm": 0.0, "acc": 100.0, "done": False, "place": None,
                                 "finish_t": 0.0, "elapsed": 0.0}
