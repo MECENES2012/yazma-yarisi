@@ -8,6 +8,30 @@
   "date": "09.12.2026"
  },
  {
+  "name": "Furkan",
+  "wpm": 990,
+  "acc": 9,
+  "mode": "kelime",
+  "time": 0.0,
+  "date": "09.12.2026"
+ },
+ {
+  "name": "Mert",
+  "wpm": 110,
+  "acc": 1,
+  "mode": "oda",
+  "time": 10.9,
+  "date": "09.12.2026"
+ },
+ {
+  "name": "Furkan",
+  "wpm": 110,
+  "acc": 1,
+  "mode": "oda",
+  "time": 10.9,
+  "date": "09.12.2026"
+ },
+ {
   "name": "Mert",
   "wpm": 110,
   "acc": 1,
