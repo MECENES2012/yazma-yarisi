@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>Hızlı Yazma Yarışı 🏎️</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏎️</text></svg>">
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= ANA MENÜ ================= -->
+  <section id="view-home" class="view">
+    <h1 class="logo">Hızlı Yazma<br><span>Yarışı</span> 🏎️</h1>
+    <input id="nick" class="field" maxlength="14" placeholder="Adın (örn: Furkan)" autocomplete="off">
+    <div class="menu">
+      <button id="btn-solo" class="btn big">▶ Tek Oyunculu Yarış</button>
+      <button id="btn-create" class="btn big">➕ Oda Kur</button>
+      <div class="joinrow">
+        <input id="join-code" class="field" maxlength="5" placeholder="KOD" autocapitalize="characters" autocomplete="off">
+        <button id="btn-join" class="btn">Katıl</button>
+      </div>
+      <p id="home-msg" class="msg"></p>
+    </div>
+    <div class="panel">
+      <h2>🏆 En Hızlılar</h2>
+      <ol id="board"></ol>
+      <p id="board-empty" class="msg hidden">Henüz kayıt yok — ilk yarışan sen ol!</p>
+    </div>
+  </section>
+
+  <!-- ================= LOBİ ================= -->
+  <section id="view-lobby" class="view hidden">
+    <h2>Oda Kodu: <b id="lobby-code" class="code">-----</b></h2>
+    <p class="msg">Arkadaşların ana menüden bu kodla katılabilir</p>
+    <ul id="players" class="players"></ul>
+    <p id="lobby-wait" class="msg">Oyuncular bekleniyor…</p>
+    <div class="menu">
+      <button id="btn-start" class="btn big hidden">🏁 Yarışı Başlat</button>
+      <button id="btn-leave" class="btn ghost">Ana Menü</button>
+    </div>
+  </section>
+
+  <!-- ================= YARIŞ ================= -->
+  <section id="view-game" class="view hidden">
+    <div class="hud">
+      <div class="hud-item"><span>HIZ</span><b id="hud-wpm">0</b><i>kel/dk</i></div>
+      <div class="hud-item"><span>İSABET</span><b id="hud-acc">100</b><i>%</i></div>
+      <div class="hud-item"><span>SÜRE</span><b id="hud-time">0.0</b><i>sn</i></div>
+    </div>
+
+    <div id="track">
+      <div class="lane-finish">🏁</div>
+      <div id="lanes"></div>
+    </div>
+
+    <div id="countdown" class="hidden">3</div>
+
+    <div id="typebox">
+      <div id="scroll"><p id="text"></p></div>
+      <textarea id="input" autocomplete="off" autocorrect="off" autocapitalize="off"
+        spellcheck="false" placeholder="Yazmaya başla…"></textarea>
+    </div>
+
+    <div id="results" class="overlay hidden">
+      <div class="card">
+        <h2 id="res-title">Yarış Bitti</h2>
+        <div id="res-list"></div>
+        <div class="res-stats">
+          <div><span>HIZ</span><b id="res-wpm">0</b> kel/dk</div>
+          <div><span>İSABET</span><b id="res-acc">0</b>%</div>
+          <div><span>SÜRE</span><b id="res-time">0</b> sn</div>
+        </div>
+        <p id="res-rank" class="msg hidden"></p>
+        <div class="menu row">
+          <button id="btn-again" class="btn">🔁 Tekrar</button>
+          <button id="btn-home" class="btn ghost">Ana Menü</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+<script src="app.js"></script>
+</body>
+</html>
