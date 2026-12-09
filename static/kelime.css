@@ -114,6 +114,7 @@
   background:radial-gradient(circle at 32% 26%,#fff0fb,#ff5ec8 60%,#e5199b);
   transform:translate(-50%,-50%) scale(1.14);box-shadow:0 0 0 4px rgba(229,25,155,.3),0 8px 18px rgba(184,15,122,.5)
 }
+#pill-txt.ph{font-size:clamp(15px,4.4vw,20px);letter-spacing:3px;opacity:.9}
 .letter.used{opacity:.45}
 
 /* ---------- çark tuşları ---------- */
