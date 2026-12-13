@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#3a2154">
+<title>Şehrim — Kule Oyunu 🏙️</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="sehir.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏙️</text></svg>">
+</head>
+<body class="sh-body">
+
+<div id="app">
+
+  <!-- ================= GİRİŞ / KAYIT ================= -->
+  <section id="view-auth" class="view">
+    <div class="sh-logo">
+      <div class="sh-ico" aria-hidden="true"><span></span><span class="on"></span><span></span></div>
+      <h1>Şeh<span>rim</span></h1>
+      <p class="tag">Herkes kendi kulesini kurar, işçi tutar, büyütür!</p>
+    </div>
+
+    <input id="sh-name" class="field" maxlength="14" placeholder="Kullanıcı adın (örn: Furkan)" autocomplete="username">
+    <input id="sh-pass" class="field" type="password" maxlength="32" placeholder="Şifren (en az 4 karakter)" autocomplete="current-password">
+
+    <div class="menu">
+      <button id="btn-login" class="btn big">🔑 Giriş Yap</button>
+      <button id="btn-register" class="btn big">🏠 Kayıt Ol ve Kule Kur</button>
+      <p id="auth-msg" class="msg"></p>
+      <div class="switchrow">
+        <a class="switch" href="index.html">🏁 Yazma</a>
+        <a class="switch" href="harf.html">🎈 2048</a>
+        <a class="switch" href="kelime.html">🔤 Kelime</a>
+      </div>
+    </div>
+
+    <div class="panel how">
+      <h2> Nasıl oynanır?</h2>
+      <ol>
+        <li>İsim ve şifrenle kayıt ol — kuleni <b>temelden</b> kurmaya başla.</li>
+        <li><b>👷 İşçi tut</b>: her işçi saniyede <b>+5🪙</b> kazandırır.</li>
+        <li><b>🏗 Kat inşa et</b>: her kat saniyede <b>+1🪙</b> verir, kuleyi büyütür ve işçi kapasitesini artırır.</li>
+        <li>Şehirdeki <b>tüm kuleleri</b> görürsün — en yükseği sıralamanın tepesinde!</li>
+        <li><b>🏪 Dükkan aç</b>: 3 kattan sonra kendi <b>alanının</b> (beyaz kesikli çerçeve) boş hücresine dokun — saniyede <b>+3🪙</b> verir. Her dükkân bir öncekinden <b>pahalıdır</b>.</li>
+        <li><b>İşçiler dükkânlarda çalışır</b>: dükkân başına 2 işçi, çalışan işçi dükkâna saniyede <b>+2🪙</b> kazandırır.</li>
+        <li><b>Dükkânı taşımak için basılı tut</b> — sadece kendi alanın içinde taşıyabilirsin. Alan dolunca dükkânlar <b>üst üste</b> dizilir.</li>
+        <li><b>Sürükle = kaydır</b>: parmakla şehri ileri geri taşı — döndürme yok, hep aynı açı.</li>
+        <li>Telefonda <b>iki parmakla uzaklaştır</b> — bütün şehri ve kulelerin tepesini gör.</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ================= ŞEHİR (3D) ================= -->
+  <section id="view-city" class="view hidden">
+    <div class="km-top sh-top">
+      <button id="btn-logout" class="ico" title="Çıkış">←</button>
+      <div class="hud-chip">🪙 <b id="hud-money">0</b></div>
+      <div class="hud-chip">📈 <b id="hud-income">0</b>/sn</div>
+      <div class="hud-chip">🏆 <b id="hud-rank">-</b></div>
+    </div>
+
+    <div id="scene">
+      <div class="sun"></div>
+      <div class="cloud c1"></div>
+      <div class="cloud c2"></div>
+      <div id="world">
+        <div class="ground"></div>
+        <div id="plots">
+          <div id="ghost" class="hidden"><div class="gmark"></div><div class="gemoji">🏪</div></div>
+        </div>
+      </div>
+      <div id="scene-hint">👆 sürükle: kaydır · iki parmakla uzaklaş</div>
+    </div>
+
+    <div id="panel">
+      <div class="p-sum">
+        <b id="p-name">—</b>
+        <span id="p-stat">Kat 0 · İşçi 0/2</span>
+      </div>
+      <div class="p-btns">
+        <button id="btn-build" class="btn big">🏗 Kat İnşa Et · 45🪙</button>
+        <button id="btn-hire" class="btn big ghost">👷 İşçi Tut · 35🪙</button>
+      </div>
+      <button id="btn-shop" class="btn shopbtn">🏪 Dükkan Aç · 200🪙</button>
+      <p id="city-msg" class="msg"></p>
+    </div>
+  </section>
+
+</div>
+<script src="sehir.js"></script>
+</body>
+</html>
