@@ -4,7 +4,7 @@
 Gerçek zamanlı çok oyunculu için SSE (Server-Sent Events) kullanır.
 Komut:  python server.py   (PORT env değişkeni ile port seçimi)
 """
-import json, os, random, threading, time, uuid, queue
+import hashlib, json, os, random, threading, time, uuid, queue
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
@@ -12,6 +12,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(ROOT, "static")
 DATA_DIR = os.path.join(ROOT, "data")
 SCORES_PATH = os.path.join(DATA_DIR, "scores.json")
+CITY_PATH = os.path.join(DATA_DIR, "city.json")
 
 MAX_PLAYERS = 6
 RACE_TIMEOUT = 300          # yarışın en fazla kaç saniye süresi
@@ -95,6 +96,154 @@ def save_score(entry):
 def board(limit=15):
     with _scores_lock:
         return _scores[:limit]
+
+
+# ---------------------------------------------------------------- şehir (kule oyunu)
+CITY_LOCK = threading.RLock()
+WAGE = 5.0               # işçi başına coin/sn
+FLOOR_INC = 1.0          # kat başına coin/sn
+SHOP_INC = 3.0           # dükkan başına coin/sn
+SHOP_COST = 200          # ilk dükkan ücreti (coin) — her dükkândan sonra artar
+SHOP_GROW = 1.35         # dükkân fiyat artış çarpanı (her zaman artar)
+SHOP_STAFF = 2.0         # dükkânda çalışan işçi başına ek coin/sn
+SHOP_PER_WORKER = 2      # dükkân başına çalıştırılabilen işçi
+SHOP_MIN_FLOORS = 3      # dükkan için gereken kat
+WORKER0 = 35             # ilk işçi ücreti (coin)
+FLOOR0 = 45              # ilk kat ücreti (coin)
+START_MONEY = 60.0
+
+# parsel düzeni — istemci (sehir.js) ile birebir aynı
+PITCH = 780             # parsel adımı (6 hücre) → parseller arası 130px yol
+LOT = 650               # parsel boyu (5 hücre)
+LOT_COLS = 3            # sıradaki parsel sayısı
+SHOP_DX = (-260, -130, 0, 130, 260)     # dükkân hücreleri (parsel içi, 5 sütun)
+SHOP_DZ = (-130, 0, 130, 260)           # kule sırası (-260) hariç ön satırlar
+
+
+def slot_pos(slot):
+    """Parsel merkezi: 3'lü sıralar, hücre ızgarasına hizalı."""
+    return ((int(slot) % LOT_COLS - 1) * PITCH + 65, (int(slot) // LOT_COLS) * PITCH + 65)
+
+
+def in_own_lot(p, x, z):
+    """Dükkan sadece kendi parselinde (kule sırası hariç ön kısım)."""
+    cx, cz = slot_pos(int(p.get("slot", 0)))
+    return cx - LOT / 2 <= x <= cx + LOT / 2 and cz - 195 <= z <= cz + LOT / 2
+
+_city = {"accounts": {}, "players": {}}
+if os.path.exists(CITY_PATH):
+    try:
+        _city = json.load(open(CITY_PATH, encoding="utf-8"))
+    except Exception:
+        _city = {}
+_city.setdefault("accounts", {})
+_city.setdefault("players", {})
+for _p in _city["players"].values():
+    _p.setdefault("shops", [])
+
+
+def city_save():
+    with CITY_LOCK:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        tmp = CITY_PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(_city, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, CITY_PATH)
+
+
+def pw_hash(pw, salt):
+    return hashlib.sha256((salt + "@" + pw).encode("utf-8")).hexdigest()
+
+
+# eski kayıtlara parsel ata + dükkânları kendi parselinin hücrelerine taşı
+_moved = False
+for _p in _city["players"].values():
+    if "slot" not in _p:
+        _p["slot"] = max([int(q.get("slot", -1)) for q in _city["players"].values()] + [-1]) + 1
+        _sx, _sz = slot_pos(_p["slot"])
+        _cells = [(_sx + _dx, _sz + _dz) for _dz in SHOP_DZ for _dx in SHOP_DX]
+        _p["shops"] = [list(_cells[i % len(_cells)]) for i in range(len(_p.get("shops") or []))]
+        _moved = True
+if _moved:
+    city_save()
+
+
+def city_income(p):
+    """Saniyelik toplam gelir: işçi 5, kat 1, dükkan 3 + dükkânda çalışan işçi 2."""
+    shops = len(p.get("shops") or [])
+    staffed = min(int(p.get("workers", 0)), shops * SHOP_PER_WORKER)
+    return (int(p.get("workers", 0)) * WAGE + int(p.get("floors", 0)) * FLOOR_INC
+            + shops * SHOP_INC + staffed * SHOP_STAFF)
+
+
+def shop_cost(p):
+    """İlk dükkan 200🪙 — her dükkândan sonra fiyatı artar."""
+    return int(round(SHOP_COST * (SHOP_GROW ** len(p.get("shops") or []))))
+
+
+def city_tick(p):
+    """Bekleme süresince biriken gelir (en fazla 8 saat)."""
+    now = time.time()
+    dt = min(max(0.0, now - float(p.get("last", now))), 8 * 3600)
+    p["last"] = now
+    p["money"] = round(float(p.get("money", 0)) + city_income(p) * dt, 2)
+    return p
+
+
+def shop_cap(p):
+    """Büyüdükçe açılan dükkan hakkı: her 3 katta 1 dükkan."""
+    return int(p.get("floors", 0)) // SHOP_MIN_FLOORS
+
+
+def floor_cost(p):
+    return int(FLOOR0 * (1.30 ** int(p.get("floors", 0))))
+
+
+def worker_cost(p):
+    return int(WORKER0 * (1.18 ** int(p.get("workers", 0))))
+
+
+def worker_cap(p):
+    return 2 + int(p.get("floors", 0)) * 2
+
+
+def public_city(me_key=None):
+    with CITY_LOCK:
+        players = []
+        for key, p in _city["players"].items():
+            city_tick(p)
+            players.append({"name": p.get("name", "?"), "floors": int(p.get("floors", 0)),
+                            "workers": int(p.get("workers", 0)), "me": key == me_key,
+                            "slot": int(p.get("slot", 0)),
+                            "pos": list(slot_pos(int(p.get("slot", 0)))),
+                            "shops": [[round(float(x), 1), round(float(z), 1)]
+                                      for x, z in (p.get("shops") or [])]})
+        players.sort(key=lambda e: (-e["floors"], e["name"].lower()))
+        out = {"server_time": time.time(), "wage": WAGE, "players": players}
+        if me_key and me_key in _city["players"]:
+            p = _city["players"][me_key]
+            out["me"] = {
+                "name": p.get("name", "?"), "money": round(float(p["money"]), 2),
+                "floors": int(p.get("floors", 0)), "workers": int(p.get("workers", 0)),
+                "floor_cost": floor_cost(p), "worker_cost": worker_cost(p),
+                "worker_cap": worker_cap(p),
+                "income": round(city_income(p), 2),
+                "shop_cost": shop_cost(p), "shop_cap": shop_cap(p),
+                "shops": len(p.get("shops") or []),
+                "rank": next((i for i, e in enumerate(players) if e["me"]), 0) + 1,
+            }
+        return out
+
+
+def city_auth(b):
+    token = str(b.get("token") or "").strip()
+    if not token:
+        return None
+    with CITY_LOCK:
+        for key, acc in _city["accounts"].items():
+            if acc.get("token") == token:
+                return key
+    return None
 
 
 # ---------------------------------------------------------------- odalar
@@ -300,6 +449,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.jsend(st)
         if u.path == "/api/events":
             return self.events(self.qs(u))
+        if u.path == "/api/city":
+            return self.jsend(public_city(city_auth(self.qs(u))))
         return super().do_GET()
 
     def do_POST(self):
@@ -361,6 +512,99 @@ class Handler(SimpleHTTPRequestHandler):
             if room:
                 drop_player(room, b.get("pid"))
             return self.jsend({"ok": True})
+        # -- şehir: kayıt / giriş / aksiyon -------------------------
+        if u.path == "/api/city/register":
+            name = str(b.get("name") or "").strip()[:14]
+            pw = str(b.get("pass") or "")
+            if len(name) < 2:
+                return self.jsend({"error": "İsim en az 2 harf olsun"}, 400)
+            if len(pw) < 4:
+                return self.jsend({"error": "Şifre en az 4 karakter olsun"}, 400)
+            key = name.lower()
+            with CITY_LOCK:
+                if key in _city["accounts"]:
+                    return self.jsend({"error": "Bu isim zaten kayıtlı — Giriş Yap'a bas"}, 400)
+                salt = uuid.uuid4().hex[:8]
+                token = uuid.uuid4().hex
+                _city["accounts"][key] = {"name": name, "salt": salt,
+                                          "hash": pw_hash(pw, salt), "token": token}
+                _slot = max([int(q.get("slot", -1)) for q in _city["players"].values()] + [-1]) + 1
+                _city["players"][key] = {"name": name, "money": START_MONEY,
+                                         "floors": 0, "workers": 0, "last": time.time(),
+                                         "slot": _slot}
+                city_save()
+            return self.jsend({"token": token, **public_city(key)})
+        if u.path == "/api/city/login":
+            name = str(b.get("name") or "").strip()[:14]
+            pw = str(b.get("pass") or "")
+            key = name.lower()
+            with CITY_LOCK:
+                acc = _city["accounts"].get(key)
+                if not acc or acc.get("hash") != pw_hash(pw, acc.get("salt", "")):
+                    return self.jsend({"error": "İsim veya şifre yanlış"}, 400)
+                if not acc.get("token"):
+                    acc["token"] = uuid.uuid4().hex
+                    city_save()
+                token = acc["token"]
+            return self.jsend({"token": token, **public_city(key)})
+        if u.path == "/api/city/action":
+            key = city_auth(b)
+            if not key:
+                return self.jsend({"error": "Önce giriş yap"}, 401)
+            with CITY_LOCK:
+                p = _city["players"].get(key)
+                if not p:
+                    return self.jsend({"error": "Hesap bulunamadı"}, 401)
+                city_tick(p)
+                t = str(b.get("type") or "")
+                if t == "build":
+                    c = floor_cost(p)
+                    if float(p["money"]) < c:
+                        return self.jsend({"error": "Para yetmiyor — işçi tut, para biriktir"}, 400)
+                    p["money"] = round(float(p["money"]) - c, 2)
+                    p["floors"] = int(p.get("floors", 0)) + 1
+                elif t == "hire":
+                    if int(p.get("workers", 0)) >= worker_cap(p):
+                        return self.jsend({"error": "İşçi kapasitesi doldu — önce kat inşa et"}, 400)
+                    c = worker_cost(p)
+                    if float(p["money"]) < c:
+                        return self.jsend({"error": "Para yetmiyor — bekle, para biriktir"}, 400)
+                    p["money"] = round(float(p["money"]) - c, 2)
+                    p["workers"] = int(p.get("workers", 0)) + 1
+                elif t == "shop":
+                    try:
+                        x = float(b.get("x", 0)); z = float(b.get("z", 0))
+                    except Exception:
+                        return self.jsend({"error": "geçersiz konum"}, 400)
+                    if not in_own_lot(p, x, z):
+                        return self.jsend({"error": "Sadece kendi alanına dükkan kurabilirsin"}, 400)
+                    if int(p.get("floors", 0)) < SHOP_MIN_FLOORS:
+                        return self.jsend({"error": "Dükkan için önce 3 kat inşa et"}, 400)
+                    shops = p.get("shops") or []
+                    if len(shops) >= shop_cap(p):
+                        return self.jsend({"error": "Dükkan hakkın doldu — her 3 katta 1 dükkan açılır"}, 400)
+                    c = shop_cost(p)
+                    if float(p["money"]) < c:
+                        return self.jsend({"error": f"Para yetmiyor — dükkan {c}🪙"}, 400)
+                    p["money"] = round(float(p["money"]) - c, 2)
+                    p["shops"] = shops + [[x, z]]
+                elif t == "shopmove":
+                    try:
+                        i = int(b.get("i", -1))
+                        x = float(b.get("x", 0)); z = float(b.get("z", 0))
+                    except Exception:
+                        return self.jsend({"error": "geçersiz konum"}, 400)
+                    shops = p.get("shops") or []
+                    if i < 0 or i >= len(shops):
+                        return self.jsend({"error": "Dükkan bulunamadı"}, 400)
+                    if not in_own_lot(p, x, z):
+                        return self.jsend({"error": "Dükkanı sadece kendi alanının içinde taşı"}, 400)
+                    shops[i] = [x, z]
+                    p["shops"] = shops
+                else:
+                    return self.jsend({"error": "geçersiz işlem"}, 400)
+                city_save()
+            return self.jsend(public_city(key))
         return self.jsend({"error": "bulunamadı"}, 404)
 
     # -- SSE ---------------------------------------------------------
