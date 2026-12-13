@@ -18,6 +18,15 @@ const LEVELS = [
   { name: "BÖLÜM 6", pool: "SAHİP", words: ["SAHİP", "HİSAP", "HAP", "PİS", "SAH", "HİS"] },
   { name: "BÖLÜM 7", pool: "SOFRA", words: ["SOFRA", "FORSA", "FOR", "SAR", "AS"] },
   { name: "BÖLÜM 8", pool: "BAKIR", words: ["BAKIR", "KABIR", "KIR", "AK"] },
+  { name: "BÖLÜM 9", pool: "ŞEKER",  words: ["ŞEKER", "KEŞ", "EŞ", "ER"] },
+  { name: "BÖLÜM 10", pool: "KARNE",  words: ["KARNE", "KARE", "KAN", "ER", "NE"] },
+  { name: "BÖLÜM 11", pool: "KUTSAL", words: ["KUTSAL", "SAT", "TAK", "KAT", "KUL"] },
+  { name: "BÖLÜM 12", pool: "KAPTAN", words: ["KAPTAN", "KAN", "TAK", "KAT", "TAN", "ATA"] },
+  { name: "BÖLÜM 13", pool: "TOPRAK", words: ["TOPRAK", "TOP", "TAK", "KAP", "KAR", "TOK"] },
+  { name: "BÖLÜM 14", pool: "YUMURTA", words: ["YUMURTA", "TUR", "YAR", "AY", "TAM", "YAT"] },
+  { name: "BÖLÜM 15", pool: "ÇİKOLATA", words: ["ÇİKOLATA", "ATAK", "KOLA", "ÇOK", "KAT", "TAK"] },
+  { name: "BÖLÜM 16", pool: "KARANFİL", words: ["KARANFİL", "ARA", "KAN", "NAR", "FİL", "KAR"] },
+  { name: "BÖLÜM 17", pool: "OKYANUS", words: ["OKYANUS", "KAN", "KANO", "YAK", "SAY", "SOY"] },
 ];
 const TOTAL_WORDS = LEVELS.reduce((a, l) => a + l.words.length, 0);
 const START_COINS = 240;
@@ -135,28 +144,33 @@ function renderPill() {
   }
 }
 function unfoundLen(arr) { return arr.map(w => w.length); }
+let dragging = false, ptrPos = null;   // çark sürükleme durumu
 function drawLines() {
   const svg = $("#wlines");
-  if (S.sel.length < 1) { svg.innerHTML = ""; }
-  else {
-    const pts = S.sel.map(i => { const p = wheelPos(i); return `${p.x},${p.y}`; }).join(" ");
+  let pts = S.sel.map(i => wheelPos(i));
+  if (dragging && ptrPos) pts = pts.concat([ptrPos]);   // parmağı gösteren çizgi
+  if (pts.length >= 1) {
+    const pl = pts.map(p => `${p.x},${p.y}`).join(" ");
     const dots = S.sel.map(i => { const p = wheelPos(i); return `<circle cx="${p.x}" cy="${p.y}" r="2.2"/>`; }).join("");
-    svg.innerHTML = `<polyline points="${pts}"/>${dots}`;
-  }
+    svg.innerHTML = `<polyline points="${pl}"/>${dots}`;
+  } else svg.innerHTML = "";
   $$("#letters .letter").forEach(el => {
-    el.classList.toggle("sel", S.sel.includes(+el.dataset.i));
+    const idx = S.sel.indexOf(+el.dataset.i);
+    el.classList.toggle("sel", idx >= 0);
+    if (idx >= 0) el.style.setProperty("--n", idx + 1);
   });
 }
-function hitLetter(e) {
-  const box = $("#wheel").getBoundingClientRect();
-  const x = (e.clientX - box.left) / box.width * 100;
-  const y = (e.clientY - box.top) / box.height * 100;
-  const th = Math.max(7, (S.letterD || 20) / 2 + 2);
+function hitPct(x, y) {
+  const th = Math.max(8, (S.letterD || 20) / 2 + 3);
   for (let i = 0; i < S.wheel.length; i++) {
     const p = wheelPos(i);
     if (Math.hypot(p.x - x, p.y - y) < th) return i;
   }
   return -1;
+}
+function hitLetter(e) {
+  const box = $("#wheel").getBoundingClientRect();
+  return hitPct((e.clientX - box.left) / box.width * 100, (e.clientY - box.top) / box.height * 100);
 }
 function pushLetter(i) {
   if (S.locked || S.over || i < 0 || S.sel.includes(i)) return;
@@ -190,6 +204,7 @@ function success(wi) {
   S.solved++; S.coins += 10;
   renderGrid(keys); updateHUD();
   $("#pill").classList.add("ok");
+  burst();
   S.sel = []; drawLines(); renderPill();
   setTimeout(() => $("#pill").classList.remove("ok"), 350);
 
@@ -219,6 +234,24 @@ function toast(t) {
   el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
   clearTimeout(el._t);
   el._t = setTimeout(() => el.classList.add("hidden"), 1100);
+}
+function burst() {
+  const pill = $("#pill");
+  const r = pill.getBoundingClientRect();
+  const icons = ["✦", "★", "♥", "✧", "✚"];
+  for (let i = 0; i < 12; i++) {
+    const s = document.createElement("span");
+    s.className = "spark";
+    s.textContent = icons[i % icons.length];
+    s.style.left = (r.left + r.width * (0.1 + 0.8 * Math.random())) + "px";
+    s.style.top = (r.top + r.height / 2) + "px";
+    s.style.setProperty("--dx", (Math.random() * 120 - 60) + "px");
+    s.style.setProperty("--dy", (-40 - Math.random() * 90) + "px");
+    s.style.color = ["#E5199B", "#ff5ec8", "#f7b731", "#16a34a"][i % 4];
+    s.style.animationDelay = (Math.random() * 0.12) + "s";
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 900);
+  }
 }
 
 /* ---------------- HUD / rakipler ---------------- */
@@ -466,28 +499,48 @@ $("#btn-again").onclick = () => {
   } else leaveRoom();
 };
 
-/* çark girdisi */
-let dragging = false;
+/* çark girdisi — parmakla sürükle */
 const wheelEl = $("#wheel");
+function ptrPct(e) {
+  const box = wheelEl.getBoundingClientRect();
+  return { x: (e.clientX - box.left) / box.width * 100, y: (e.clientY - box.top) / box.height * 100 };
+}
+function addAt(p) {
+  const i = hitPct(p.x, p.y);
+  if (i < 0) return;
+  const pos = S.sel.indexOf(i);
+  if (pos >= 0) {
+    // seçili bir harfe geri dönülürse kısalt (sürükle-geri)
+    if (pos < S.sel.length - 1) { S.sel = S.sel.slice(0, pos + 1); drawLines(); renderPill(); }
+    return;
+  }
+  pushLetter(i);
+}
 wheelEl.addEventListener("pointerdown", e => {
   if (S.locked || S.over || $("#view-game").classList.contains("hidden")) return;
-  const i = hitLetter(e);
-  if (i < 0) return;
-  dragging = true;
+  const p = ptrPct(e);
+  if (hitPct(p.x, p.y) < 0) return;
+  dragging = true; ptrPos = p;
   try { wheelEl.setPointerCapture?.(e.pointerId); } catch (err) { /* sentetik olay */ }
-  const pos = S.sel.indexOf(i);
-  if (pos >= 0) S.sel = S.sel.slice(0, pos + 1);
-  else pushLetter(i);
+  addAt(p);
   drawLines(); renderPill();
   e.preventDefault();
 });
 wheelEl.addEventListener("pointermove", e => {
   if (!dragging) return;
-  const i = hitLetter(e);
-  if (i >= 0 && !S.sel.includes(i)) pushLetter(i);
+  const p = ptrPct(e);
+  // hızlı sürüklemelerde harf atlamamak için iki nokta arasında ara noktaları tara
+  const from = ptrPos || p;
+  const dist = Math.hypot(p.x - from.x, p.y - from.y);
+  const steps = Math.max(1, Math.ceil(dist / 3));
+  for (let s = 1; s <= steps && !S.locked; s++) {
+    addAt({ x: from.x + (p.x - from.x) * s / steps, y: from.y + (p.y - from.y) * s / steps });
+  }
+  ptrPos = p;
+  drawLines();
 });
 ["pointerup", "pointercancel"].forEach(ev =>
-  wheelEl.addEventListener(ev, () => { dragging = false; }));
+  wheelEl.addEventListener(ev, () => { dragging = false; ptrPos = null; drawLines(); }));
 window.addEventListener("resize", () => {
   if (!$("#view-game").classList.contains("hidden") && !S.locked) renderWheel();
 });
