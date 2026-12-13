@@ -74,64 +74,106 @@
   aspect-ratio:1/.8;border-radius:8px;background:transparent
 }
 .cx-cell.slot{
-  background:rgba(255,255,255,.95);box-shadow:inset 0 -3px 0 rgba(184,15,122,.12);
+  background:rgba(255,255,255,.95);box-shadow:inset 0 -3px 0 rgba(184,15,122,.12),0 2px 5px rgba(120,40,90,.12);
   display:grid;place-items:center;font-weight:800;font-size:clamp(15px,4.6vw,22px);
   color:#3a2154
 }
-.cx-cell.slot.filled{background:#fff;color:#E5199B}
+.cx-cell.slot.filled{
+  background:linear-gradient(180deg,#ffffff,#ffeaf7);color:#E5199B;
+  box-shadow:inset 0 -3px 0 rgba(229,25,155,.25),0 3px 7px rgba(229,25,155,.22);
+  text-shadow:0 1px 0 rgba(255,255,255,.9)
+}
 .cx-cell.slot.pop{animation:cpop .3s cubic-bezier(.3,1.6,.5,1)}
 @keyframes cpop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1)}}
 
 /* ---------- kelime hapı ---------- */
 #pill{
-  width:min(80vw,300px);margin:5px auto 2px;min-height:40px;border-radius:14px;
+  width:min(80vw,300px);margin:5px auto 2px;min-height:40px;border-radius:16px;
   background:linear-gradient(180deg,#ff5ec8,#E5199B);display:grid;place-items:center;
-  box-shadow:0 6px 16px rgba(229,25,155,.4);padding:6px 14px
+  border:2.5px solid rgba(255,255,255,.75);
+  box-shadow:0 6px 16px rgba(229,25,155,.4),inset 0 2px 6px rgba(255,255,255,.45);
+  padding:6px 14px;transition:background .2s
 }
 #pill-txt{
   color:#fff;font-weight:800;font-size:clamp(20px,6vw,28px);letter-spacing:6px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;
+  text-shadow:0 2px 4px rgba(140,10,90,.35)
 }
-#pill.ok{background:linear-gradient(180deg,#43d97a,#16a34a)}
+#pill.ok{background:linear-gradient(180deg,#43d97a,#16a34a);animation:pop .35s}
 #pill.bad{animation:shake .3s}
 #pill.bad #pill-txt{letter-spacing:4px}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+@keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.09)}100%{transform:scale(1)}}
 
 /* ---------- harf çarkı ---------- */
 #wheel{
   position:relative;width:min(56vw,206px);aspect-ratio:1;margin:4px auto 0;border-radius:50%;
-  background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.75),rgba(255,255,255,.45));
-  border:3px solid rgba(255,255,255,.85);box-shadow:0 14px 30px rgba(120,40,90,.3);
+  background:radial-gradient(circle at 50% 38%,rgba(255,255,255,.88),rgba(255,255,255,.5) 58%,rgba(255,232,246,.6));
+  border:3px solid rgba(255,255,255,.95);
+  box-shadow:0 14px 30px rgba(120,40,90,.3),0 0 0 6px rgba(255,255,255,.25);
   touch-action:none;user-select:none;-webkit-user-select:none
 }
+#wheel::before{
+  content:"";position:absolute;inset:8%;border-radius:50%;pointer-events:none;
+  border:2px dashed rgba(229,25,155,.28);animation:spinring 40s linear infinite
+}
+@keyframes spinring{to{transform:rotate(360deg)}}
 #wlines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-#wlines polyline{fill:none;stroke:#E5199B;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
-#wlines circle{fill:#E5199B}
+#wlines polyline{fill:none;stroke:#E5199B;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+#wlines circle{fill:#fff;stroke:#E5199B;stroke-width:1.6}
 .letter{
   position:absolute;width:23%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);
   display:grid;place-items:center;color:#fff;font-weight:800;font-size:clamp(20px,6vw,30px);
-  background:radial-gradient(circle at 32% 26%,#ff7ada,#E5199B 62%,#b80f7a);
-  border:3px solid #fff;box-shadow:0 6px 14px rgba(184,15,122,.45);
-  z-index:2;cursor:pointer;transition:transform .1s
+  background:radial-gradient(circle at 32% 26%,#ff9ae2,#E5199B 58%,#b80f7a);
+  border:3px solid #fff;
+  box-shadow:0 6px 14px rgba(184,15,122,.45),inset 0 -4px 8px rgba(120,10,70,.28),inset 0 3px 6px rgba(255,255,255,.55);
+  z-index:2;cursor:pointer;
+  transition:transform .13s cubic-bezier(.3,1.7,.5,1),box-shadow .13s,background .13s
 }
+.letter:hover{filter:brightness(1.05)}
+.letter:active{transform:translate(-50%,-50%) scale(.93)}
 .letter.sel{
-  background:radial-gradient(circle at 32% 26%,#fff0fb,#ff5ec8 60%,#e5199b);
-  transform:translate(-50%,-50%) scale(1.14);box-shadow:0 0 0 4px rgba(229,25,155,.3),0 8px 18px rgba(184,15,122,.5)
+  background:radial-gradient(circle at 32% 26%,#fff6fd,#ff5ec8 62%,#e5199b);
+  transform:translate(-50%,-50%) scale(1.17);
+  box-shadow:0 0 0 4px rgba(229,25,155,.35),0 0 18px rgba(229,25,155,.55),0 8px 18px rgba(184,15,122,.5);
+  color:#fff;text-shadow:0 1px 3px rgba(140,10,90,.45)
 }
+.letter.sel::after{
+  content:var(--n,"");position:absolute;top:-5px;right:-5px;width:17px;height:17px;border-radius:50%;
+  background:#fff;color:#E5199B;font-size:10px;font-weight:900;line-height:1;
+  display:grid;place-items:center;box-shadow:0 2px 6px rgba(120,40,90,.35);
+  animation:bpop .2s cubic-bezier(.3,1.7,.5,1)
+}
+@keyframes bpop{from{transform:scale(0)}to{transform:scale(1)}}
 #pill-txt.ph{font-size:clamp(15px,4.4vw,20px);letter-spacing:3px;opacity:.9}
 .letter.used{opacity:.45}
 
 /* ---------- çark tuşları ---------- */
-#wbtns{display:flex;gap:10px;justify-content:center;margin-top:6px}
+#wbtns{display:flex;gap:12px;justify-content:center;margin-top:10px}
 .wbtn{
-  min-width:54px;height:42px;border-radius:14px;border:2px solid rgba(255,255,255,.9);
-  background:rgba(255,255,255,.92);color:#7a2a5f;font-size:19px;font-weight:800;
-  box-shadow:0 4px 10px rgba(120,40,90,.22);cursor:pointer;display:flex;align-items:center;
-  justify-content:center;gap:3px;padding:0 12px
+  min-width:58px;height:46px;border-radius:16px;border:2px solid #fff;
+  background:linear-gradient(180deg,#ffffff,#ffe9f6);color:#c2187e;font-size:19px;font-weight:800;
+  box-shadow:0 5px 0 #eeb7d8,0 9px 16px rgba(120,40,90,.2);
+  cursor:pointer;display:flex;align-items:center;
+  justify-content:center;gap:4px;padding:0 14px;
+  transition:transform .08s,box-shadow .08s,filter .15s
 }
-.wbtn:active{transform:translateY(3px);box-shadow:0 1px 4px rgba(120,40,90,.22)}
-.wbtn.hint span{font-size:12px;color:#E5199B;font-weight:800}
-.wbtn:disabled{opacity:.5}
+.wbtn:hover{filter:brightness(1.03)}
+.wbtn:active{transform:translateY(4px);box-shadow:0 1px 0 #eeb7d8,0 4px 8px rgba(120,40,90,.2)}
+.wbtn.hint{
+  background:linear-gradient(180deg,#fff8dd,#ffe6a0);color:#9a6a00;
+  box-shadow:0 5px 0 #ecc977,0 9px 16px rgba(160,120,20,.2)
+}
+.wbtn.hint:active{box-shadow:0 1px 0 #ecc977,0 4px 8px rgba(160,120,20,.2)}
+.wbtn.hint span{font-size:12px;color:#9a6a00;font-weight:900}
+.wbtn:disabled{opacity:.5;filter:grayscale(.4)}
+@keyframes sparkfly{0%{opacity:0;transform:translate(0,0) scale(.5) rotate(0)}
+  15%{opacity:1}
+  100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.5) rotate(140deg)}}
+.spark{
+  position:fixed;z-index:35;pointer-events:none;font-size:19px;font-weight:900;
+  animation:sparkfly .8s ease-out forwards
+}
 
 #toast{
   position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);z-index:30;pointer-events:none;
