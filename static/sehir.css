@@ -1,0 +1,327 @@
+/* Şehrim — 3D kule şehri teması */
+.sh-body{
+  background:linear-gradient(180deg,#ffd9a8 0%,#ffb3c9 34%,#f78ab8 62%,#8b5fb0 100%);
+  color:#3a2154;min-height:100vh;overflow-x:hidden
+}
+#app{position:relative;z-index:1}
+
+/* temel bileşen teması (pembe) */
+.sh-body .field{background:rgba(255,255,255,.92);border-color:#f3a8c9;color:#3a2154}
+.sh-body .field:focus{border-color:#E5199B}
+.sh-body .btn{background:linear-gradient(180deg,#ff5ec8,#E5199B);color:#fff;box-shadow:0 6px 0 #a50d70}
+.sh-body .btn:active{box-shadow:0 2px 0 #a50d70;transform:translateY(4px)}
+.sh-body .btn.ghost{background:rgba(255,255,255,.95);color:#7a2a5f;box-shadow:0 6px 0 #eec3e0}
+.sh-body .btn.ghost:active{box-shadow:0 2px 0 #eec3e0}
+.sh-body .msg{color:#6b4a7d}
+.sh-body .msg.err{color:#c2185b}
+.sh-body .panel{background:rgba(255,255,255,.88);border-color:#f7c3d8}
+
+/* üst çubuk yardımcıları */
+.ico{
+  width:38px;height:38px;border-radius:50%;border:none;background:rgba(255,255,255,.92);
+  color:#7a2a5f;font-size:19px;font-weight:800;box-shadow:0 3px 8px rgba(120,40,90,.25);
+  cursor:pointer;flex:none
+}
+.ico:active{transform:scale(.94)}
+.hud-chip{
+  background:rgba(255,255,255,.92);border-radius:999px;padding:8px 12px;font-weight:800;font-size:14px;
+  color:#7a2a5f;box-shadow:0 3px 8px rgba(120,40,90,.2);white-space:nowrap
+}
+.hud-chip b{color:#E5199B;font-variant-numeric:tabular-nums}
+
+/* oyun değiştirme */
+.switchrow{display:flex;gap:8px}
+.switch{
+  flex:1;text-align:center;text-decoration:none;font-weight:700;font-size:13px;
+  color:#7a2a5f;background:rgba(255,255,255,.92);border:1.5px solid #f3a8c9;
+  border-radius:14px;padding:11px 6px
+}
+.switch:active{transform:translateY(3px)}
+
+/* ---------- logo ---------- */
+.sh-logo{text-align:center}
+.sh-ico{display:flex;gap:5px;justify-content:center;align-items:flex-end;margin-bottom:6px;height:40px}
+.sh-ico span{width:16px;height:26px;border-radius:4px 4px 0 0;background:rgba(255,255,255,.92);
+  box-shadow:0 3px 8px rgba(120,40,90,.3)}
+.sh-ico span.on{height:38px;background:linear-gradient(180deg,#ff5ec8,#E5199B)}
+.sh-ico span:nth-child(3){height:20px}
+.sh-logo h1{margin:4px 0 0;font-size:38px;letter-spacing:-1px;color:#3a2154;text-shadow:0 2px 0 rgba(255,255,255,.6)}
+.sh-logo h1 span{color:#E5199B}
+.sh-logo .tag{margin:2px 0 0;color:#6b4a7d;font-size:14px;font-weight:600}
+.panel.how{text-align:left}
+.panel.how ol{margin:6px 0 0;padding-left:20px;font-size:13.5px;line-height:1.55;color:#6b4a7d;font-weight:600}
+.panel.how li{margin-bottom:4px}
+.panel.how b{color:#E5199B}
+
+/* ---------- üst çubuk ---------- */
+.sh-top{
+  position:absolute;top:max(8px,env(safe-area-inset-top,8px));left:50%;transform:translateX(-50%);
+  z-index:26;display:flex;align-items:center;gap:8px;width:min(97vw,640px);margin:0;
+  pointer-events:none
+}
+.sh-top>*{pointer-events:auto}
+.sh-top .hud-chip{flex:1;text-align:center;padding:7px 6px;font-size:13.5px;
+  box-shadow:0 4px 14px rgba(70,20,90,.35)}
+.sh-top .hud-chip b{font-variant-numeric:tabular-nums}
+
+/* şehir görünümü: harita tam ekran */
+#view-city{
+  position:fixed;inset:0;z-index:50;padding:0;margin:0;gap:0;
+  max-height:none;overflow:hidden;
+  background:linear-gradient(180deg,#ffe9c4 0%,#ffc3d4 36%,#f79ac0 66%,#b070c0 100%)
+}
+
+/* ================= 3D SAHNE ================= */
+#scene{
+  position:absolute;inset:0;width:100%;height:100%;margin:0;flex:none;min-height:0;
+  border-radius:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
+  background:linear-gradient(180deg,#ffe9c4 0%,#ffc3d4 36%,#f79ac0 66%,#b070c0 100%);
+  box-shadow:none;
+  perspective:1100px;perspective-origin:50% 45%;cursor:grab
+}
+#scene.dragging{cursor:grabbing}
+.sun{
+  position:absolute;left:72%;top:4%;width:74px;height:74px;border-radius:50%;
+  background:radial-gradient(circle at 38% 34%,#fffbe8,#ffe9a0 60%,#ffd97a);
+  box-shadow:0 0 44px 18px rgba(255,233,160,.55);pointer-events:none
+}
+.cloud{
+  position:absolute;height:22px;border-radius:999px;background:rgba(255,255,255,.75);
+  filter:blur(1px);pointer-events:none;animation:drift linear infinite
+}
+.cloud::before,.cloud::after{content:"";position:absolute;border-radius:50%;background:inherit}
+.cloud::before{width:30px;height:30px;left:14px;top:-13px}
+.cloud::after{width:22px;height:22px;left:38px;top:-9px}
+.cloud.c1{width:76px;top:9%;left:-20%;animation-duration:52s}
+.cloud.c2{width:56px;top:16%;left:-30%;animation-duration:74s;animation-delay:-30s;opacity:.7}
+@keyframes drift{to{transform:translateX(min(105vw,1400px))}}
+
+#world{
+  position:absolute;inset:0;transform-style:preserve-3d;
+  transform:translateZ(-120px) translate(var(--px,0px),var(--py,0px)) rotateX(var(--rx,-16deg)) rotateY(var(--ry,0deg)) scale(var(--z,1));
+  will-change:transform
+}
+.ground{
+  position:absolute;left:50%;top:50%;width:4160px;height:4160px;border-radius:140px;
+  transform:translate(-50%,-50%) rotateX(90deg);
+  background:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.13) 0 2px,transparent 2px 130px),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.13) 0 2px,transparent 2px 130px),
+    radial-gradient(circle at 50% 50%,#8ed85f 0%,#66bc46 46%,#4f9c37 100%);
+  box-shadow:0 0 140px 60px rgba(60,110,40,.45)
+}
+#plots{position:absolute;inset:0;transform-style:preserve-3d}
+
+/* ---------- parsel (herkesin alanı) ve yollar ---------- */
+#infra{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none}
+.lotw,.roadw{
+  position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;
+  transform:translate3d(var(--x),-1px,var(--z))
+}
+.lot{
+  position:absolute;left:0;top:0;width:650px;height:650px;
+  transform:translate(-50%,-50%) rotateX(90deg);border-radius:36px;
+  background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.16),rgba(255,255,255,.03));
+  border:4px dashed rgba(255,255,255,.65);
+  box-shadow:inset 0 0 80px rgba(255,255,255,.18)
+}
+.road{
+  position:absolute;left:0;top:0;border-radius:10px;background:#5a6068;
+  transform:translate(-50%,-50%) rotateX(90deg);
+  box-shadow:0 0 0 3px rgba(30,40,25,.25),inset 0 0 24px rgba(0,0,0,.35)
+}
+.road.v{
+  background:repeating-linear-gradient(0deg,#ffd94a 0 34px,transparent 34px 68px) 50% 0/10px 100% no-repeat,#5a6068
+}
+.road.h{
+  background:repeating-linear-gradient(90deg,#ffd94a 0 34px,transparent 34px 68px) 0 50%/100% 10px no-repeat,#5a6068
+}
+
+/* ---------- arsa / kule ---------- */
+.plot{
+  position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;
+  transform:translate3d(var(--x),0,var(--z));
+  transition:transform .7s cubic-bezier(.4,1.3,.5,1)
+}
+.dust{
+  position:absolute;width:9px;height:9px;border-radius:50%;pointer-events:none;
+  background:rgba(255,255,255,.95);box-shadow:0 0 8px rgba(255,255,255,.8);
+  animation:dustfly .85s ease-out forwards;z-index:5
+}
+@keyframes dustfly{
+  0%{opacity:1;transform:translate(0,0) scale(.5)}
+  100%{opacity:0;transform:translate(var(--dx,10px),-46px) scale(1.6)}
+}
+.base{ /* temel / kaldırım */
+  position:absolute;left:0;top:0;width:96px;height:96px;border-radius:10px;
+  transform:translate(-48px,-48px) rotateX(90deg);
+  background:linear-gradient(90deg,#e8dcef,#cbb8dd);
+  box-shadow:0 0 14px rgba(255,255,255,.25)
+}
+.plot.me .base{background:linear-gradient(90deg,#ffd9ef,#f7a8dd);box-shadow:0 0 18px rgba(229,25,155,.7)}
+.tower{
+  position:absolute;left:0;top:0;width:74px;height:var(--h,0px);transform-style:preserve-3d;
+  transform:translate(-37px,calc(-1 * var(--h,0px)));
+  transition:height .55s cubic-bezier(.3,1.4,.5,1),transform .55s cubic-bezier(.3,1.4,.5,1)
+}
+.face{
+  position:absolute;inset:0;border:1px solid rgba(30,10,50,.35);
+  background-color:var(--tc,#7c4dff);
+  background-image:
+    repeating-linear-gradient(180deg,transparent 0 22px,rgba(20,8,40,.28) 22px 25px),
+    radial-gradient(circle,#ffe08a 0 42%,transparent 46%);
+  background-size:100% 100%,17px 21px;
+  backface-visibility:hidden
+}
+.face.front{transform:translateZ(37px)}
+.face.back{transform:rotateY(180deg) translateZ(37px)}
+.face.left{transform:rotateY(-90deg) translateZ(37px);filter:brightness(.72)}
+.face.right{transform:rotateY(90deg) translateZ(37px);filter:brightness(.72)}
+.face.back{filter:brightness(.55)}
+.cap{ /* çatı */
+  position:absolute;left:0;top:0;width:74px;height:74px;border-radius:6px;
+  transform:translateY(-37px) rotateX(90deg);
+  background:linear-gradient(135deg,#fff,#e6d4f2);border:1px solid rgba(30,10,50,.3);
+  box-shadow:inset 0 0 10px rgba(120,40,180,.25)
+}
+.plot.me .face{box-shadow:0 0 16px rgba(229,25,155,.75)}
+.plot.me .cap{background:linear-gradient(135deg,#fff,#ffd6ef);box-shadow:0 0 14px rgba(229,25,155,.8)}
+.tower.empty{display:none}
+
+/* isim etiketi ve işçi — kameraya döner (billboard) */
+.label,.crew{
+  position:absolute;left:0;top:0;white-space:nowrap;font-weight:800;
+  transform:translate(-50%,calc(-1 * var(--h,0px) - 26px))
+           rotateY(calc(-1 * var(--ry,0deg))) rotateX(calc(-1 * var(--rx,0deg)));
+  transition:transform .55s cubic-bezier(.3,1.4,.5,1)
+}
+.label{
+  font-size:12.5px;color:#fff;background:rgba(58,33,84,.82);padding:3px 9px;border-radius:999px;
+  border:1.5px solid rgba(255,255,255,.5);text-shadow:0 1px 2px rgba(0,0,0,.4);
+  box-shadow:0 4px 10px rgba(30,10,50,.35)
+}
+.plot.me .label{background:linear-gradient(180deg,#ff5ec8,#E5199B);border-color:#fff}
+.crew{
+  transform:translate(-50%,10px) rotateY(calc(-1 * var(--ry,0deg))) rotateX(calc(-1 * var(--rx,0deg)));
+  font-size:13px;color:#fff;background:rgba(255,255,255,.9);color:#7a2a5f;
+  padding:2px 8px;border-radius:999px;font-size:12px;
+  box-shadow:0 4px 10px rgba(30,10,50,.3);animation:bob 1.6s ease-in-out infinite
+}
+@keyframes bob{50%{transform:translate(-50%,6px) rotateY(calc(-1 * var(--ry,0deg))) rotateX(calc(-1 * var(--rx,0deg)))}}
+.crew.empty{display:none}
+
+/* dükkânda çalışan işçiler */
+.sworkers{
+  position:absolute;left:0;top:0;white-space:nowrap;font-weight:800;font-size:12px;
+  transform:translate(-50%,16px) rotateY(calc(-1 * var(--ry,0deg))) rotateX(calc(-1 * var(--rx,0deg)));
+  color:#7a2a5f;background:rgba(255,255,255,.94);padding:2px 8px;border-radius:999px;
+  border:1.5px solid rgba(229,25,155,.4);
+  box-shadow:0 4px 10px rgba(30,10,50,.3)
+}
+.sworkers.empty{display:none}
+.grow .cap{animation:cpop .5s cubic-bezier(.3,1.7,.5,1)}
+.grow .face{animation:fglow .7s}
+@keyframes cpop{0%{transform:translateY(-37px) rotateX(90deg) scale(1.6)}100%{transform:translateY(-37px) rotateX(90deg) scale(1)}}
+@keyframes fglow{0%{filter:brightness(2.1)}100%{filter:brightness(1)}}
+.face.left.fglow,.face.right.fglow{filter:brightness(.72)}
+
+/* ---------- dükkan (istediği yere kurulur) ---------- */
+.shop{
+  position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;
+  transform:translate3d(var(--x),0,var(--z));
+  transition:transform .7s cubic-bezier(.4,1.3,.5,1);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none
+}
+.sbase{
+  position:absolute;left:0;top:0;width:88px;height:88px;border-radius:10px;
+  transform:translate(-44px,-44px) rotateX(90deg);
+  background:linear-gradient(90deg,#ffe9c9,#f0cf9a);
+  box-shadow:0 0 16px rgba(255,220,150,.55)
+}
+.shop.me .sbase{background:linear-gradient(90deg,#ffd9ef,#f7a8dd);box-shadow:0 0 18px rgba(229,25,155,.7)}
+.sbox{
+  position:absolute;left:0;top:0;width:66px;height:54px;transform-style:preserve-3d;
+  transform:translate(-33px,-54px)
+}
+.sface{
+  position:absolute;inset:0;border:1px solid rgba(60,30,10,.4);
+  background:linear-gradient(180deg,#fff8ea,#ffe2b6);
+  backface-visibility:hidden
+}
+.sf-front{transform:translateZ(33px)}
+.sf-back{transform:rotateY(180deg) translateZ(33px);filter:brightness(.55)}
+.sf-left{transform:rotateY(-90deg) translateZ(33px);filter:brightness(.72)}
+.sf-right{transform:rotateY(90deg) translateZ(33px);filter:brightness(.72)}
+.sroof{
+  position:absolute;left:0;top:0;width:66px;height:66px;border-radius:5px;
+  transform:translateY(-33px) rotateX(90deg);
+  background:repeating-linear-gradient(90deg,#e8503f 0 8px,#d4432f 8px 16px);
+  border:1px solid rgba(60,20,10,.4)
+}
+.ssign{
+  position:absolute;left:0;top:0;font-size:30px;line-height:1;pointer-events:none;
+  transform:translate(-50%,-96px) rotateY(calc(-1 * var(--ry,0deg))) rotateX(calc(-1 * var(--rx,0deg)));
+  filter:drop-shadow(0 6px 6px rgba(30,10,50,.45));
+  animation:sbob 1.8s ease-in-out infinite
+}
+@keyframes sbob{50%{transform:translate(-50%,-104px) rotateY(calc(-1 * var(--ry,0deg))) rotateX(calc(-1 * var(--rx,0deg)))}}
+
+/* ---------- yerleştirme hayaleti ---------- */
+#ghost{
+  position:absolute;left:50%;top:50%;pointer-events:none;
+  transform:translate3d(var(--x,0px),0,var(--z,0px));
+  transition:transform .15s ease-out
+}
+#ghost.off{opacity:.35;filter:grayscale(1)}
+.gmark{
+  position:absolute;left:0;top:0;width:112px;height:112px;border-radius:12px;
+  transform:translate(-56px,-56px) rotateX(90deg);
+  background:rgba(255,255,255,.96);
+  border:4px solid #E5199B;
+  box-shadow:0 0 24px rgba(255,255,255,.95), inset 0 0 14px rgba(229,25,155,.22);
+  animation:markpulse 1s ease-in-out infinite
+}
+@keyframes markpulse{50%{opacity:.45}}
+.gemoji{
+  position:absolute;left:0;top:0;font-size:36px;line-height:1;
+  transform:translate(-50%,-104px) rotateY(calc(-1 * var(--ry,0deg))) rotateX(calc(-1 * var(--rx,0deg)));
+  filter:drop-shadow(0 8px 8px rgba(30,10,50,.5));
+  animation:gbob 1.2s ease-in-out infinite
+}
+@keyframes gbob{50%{transform:translate(-50%,-114px) rotateY(calc(-1 * var(--ry,0deg))) rotateX(calc(-1 * var(--rx,0deg)))}}
+
+#scene-hint{
+  position:absolute;left:50%;top:64px;transform:translateX(-50%);
+  font-size:12px;font-weight:700;color:#5b3a7d;background:rgba(255,255,255,.85);
+  padding:4px 12px;border-radius:999px;pointer-events:none;z-index:24;
+  box-shadow:0 4px 10px rgba(120,40,90,.25);transition:opacity .5s
+}
+#scene-hint.off{opacity:0}
+
+/* ---------- kontrol paneli (haritanın üstünde yüzen) ---------- */
+#panel{
+  position:absolute;left:50%;bottom:max(8px,env(safe-area-inset-bottom,8px));transform:translateX(-50%);
+  z-index:26;width:min(97vw,640px);margin:0;
+  background:rgba(255,255,255,.93);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  border:2.5px solid #f7c3d8;border-radius:20px;padding:9px 12px 8px;
+  box-shadow:0 12px 30px rgba(70,20,90,.4);max-height:46vh;overflow-y:auto
+}
+.p-sum{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:800;color:#3a2154;margin-bottom:7px}
+.p-sum b{color:#E5199B;font-size:15.5px}
+.p-sum span{color:#8a6a9a;font-weight:700}
+.p-btns{display:flex;gap:9px}
+.p-btns .btn{flex:1;font-size:14.5px;padding:11px 6px;white-space:nowrap}
+.p-btns .btn:disabled{opacity:.55;filter:grayscale(.5);box-shadow:0 4px 0 #d9c3e2;transform:none}
+#panel .msg{margin:5px 0 0;min-height:15px;font-size:12.5px}
+#panel .shopbtn{display:block;width:100%;margin-top:8px;font-size:14.5px;padding:11px 6px;white-space:nowrap}
+#panel .shopbtn:disabled{opacity:.55;filter:grayscale(.5);box-shadow:0 4px 0 #d9c3e2;transform:none}
+
+@media (max-width:400px){
+  .sh-logo h1{font-size:30px}
+  .sh-top .hud-chip{font-size:12.5px;padding:6px 4px}
+  .sh-top{gap:5px}
+  #scene-hint{font-size:11px;top:58px}
+  .p-btns .btn{font-size:12.5px;padding:10px 4px}
+  .p-sum{font-size:13px}
+  #panel .shopbtn{font-size:13px;padding:10px 6px}
+}
