@@ -47,6 +47,8 @@ h2{margin:6px 0;font-size:22px}
   color:var(--txt);background:#1b2447;border:1.5px solid var(--line);border-radius:14px;padding:12px
 }
 .switch:active{transform:translateY(3px)}
+.switchrow{display:flex;gap:8px}
+.switchrow .switch{flex:1;padding:11px 6px;font-size:13.5px}
 
 .panel{background:var(--panel);border:1.5px solid var(--line);border-radius:18px;padding:14px 16px}
 .panel h2{margin-top:0;font-size:18px}
