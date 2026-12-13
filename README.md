@@ -1,13 +1,14 @@
 # 🏎️ Hızlı Yazma Yarışı
 
-Telefonda da oynanan, **çevrimiçi** hızlı yazma yarışı.
+Telefonda da oynanan, **çevrimiçi** oyun sitesi.
 Tek oyunculu (botlara karşı) ve **oda kurup arkadaşlarını davet etme** modu var.
 
-Üç oyun tek adreste:
+Dört oyun tek adreste:
 
 - 🏎️ **Hızlı Yazma Yarışı** → `/index.html`
 - 🔤 **Kelime Bulmaca** → `/kelime.html` (pembe harf çarkı + krossword, şehir manzarası, online oda)
 - 🎈 **Harf 2048** → `/harf.html` (eşleştir birleştir, pembe daire teması, online oda)
+- 🏙️ **Şehrim** → `/sehir.html` (3D kule şehri: isim+şifreyle kayıt ol, temelden kule kur, işçi tut, dükkan aç)
 
 ## Özellikler
 
@@ -18,6 +19,18 @@ Tek oyunculu (botlara karşı) ve **oda kurup arkadaşlarını davet etme** modu
 - **Kalıcı liderlik tablosu** (`data/scores.json` dosyasına yazılır)
 - Telefona uygun: büyük dokunmatik butonlar, yapışkan klavye, yapıştırma engelli
 - Sıfır bağımlılık: sadece Python 3 standart kütüphanesi (pip install gerekmez)
+
+### 🏙️ Şehrim (kule şehri)
+
+- **İsim + şifre** ile kayıt ol / giriş yap (şifreler sha256 ile saklanır)
+- Herkes kendi **kulesini temelden** kurar; şehirde **herkesin kulesi görünür**
+- **👷 İşçi tut**: her işçi saniyede **+5🪙** kazandırır
+- **🏗 Kat inşa et**: her kat saniyede **+1🪙** verir, kuleyi büyütür, işçi kapasitesini artırır
+- **🏪 Dükkan aç**: 3 kat sonrası, **kendi parseline** (beyaz kesikli çerçeve) dokunarak kurulur — saniyede **+3🪙**; her dükkân bir öncekinden pahalıdır
+- **Herkesin kendi alanı (parseli) vardır**: dükkânlar sadece kendi parselinde kurulur/taşınır (uzun bas), alan dolunca dükkânlar hücreye **üst üste** dizilir; parseller arasında **yollar** vardır
+- Para birimi **🪙 coin**; çevrimdışıyken de gelir birikir (en fazla 8 saat)
+- **Tam ekran 3D harita**: parmakla **kaydır** (döndürme yok), iki parmakla uzaklaş — binalar hep kareye sığar (otomatik uzaklaşma)
+- Tüm veriler `data/city.json` dosyasına yazılır (yeniden başlatmada kaybolmaz)
 
 ## Lokal çalıştırma
 
@@ -81,10 +94,13 @@ Telefonun klavyesi Türkçe karakter destekler (ı, ğ, ş, ç, ö, ü).
 yazma-yarisi/
 ├─ server.py           # HTTP + SSE sunucusu (sıfır bağımlılık)
 ├─ static/
-│  ├─ index.html       # arayüz
-│  ├─ style.css        # mobil uyumlu tema
-│  └─ app.js           # oyun mantığı, pist, oda/SSE
-├─ data/scores.json    # kalıcı liderlik tablosu
+│  ├─ index.html       # Hızlı Yazma Yarışı arayüzü
+│  ├─ app.js / style.css
+│  ├─ harf.html/css/js # Harf 2048
+│  ├─ kelime.html/css/js # Kelime Bulmaca (17 bölüm)
+│  └─ sehir.html/css/js  # Şehrim (3D kule şehri)
+├─ data/scores.json    # kalıcı liderlik tabloları
+├─ data/city.json      # şehir hesapları, kuleler, dükkanlar
 ├─ render.yaml         # Render otomatik kurulumu
 └─ README.md
 ```
@@ -102,3 +118,7 @@ yazma-yarisi/
 | `/api/progress` | POST | ilerleme/bitiş bildir |
 | `/api/leave` | POST | odadan ayrıl |
 | `/api/events` | GET (SSE) | canlı oda yayını |
+| `/api/city` | GET | şehir durumu (kuleler + dükkanlar, halka açık) |
+| `/api/city/register` | POST | şehir hesabı aç (isim + şifre → token) |
+| `/api/city/login` | POST | şehir hesabına giriş |
+| `/api/city/action` | POST | `build` / `hire` / `shop` (token ister) |
