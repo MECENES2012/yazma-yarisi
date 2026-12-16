@@ -64,16 +64,33 @@
   box-shadow:0 4px 14px rgba(70,20,90,.35)}
 .sh-top .hud-chip b{font-variant-numeric:tabular-nums}
 
-/* şehir görünümü: harita tam ekran */
+/* şehir görünümü: harita tam ekran (sahne artık arkada durur, saydam örtü) */
 #view-city{
   position:fixed;inset:0;z-index:50;padding:0;margin:0;gap:0;
-  max-height:none;overflow:hidden;
-  background:linear-gradient(180deg,#ffe9c4 0%,#ffc3d4 36%,#f79ac0 66%,#b070c0 100%)
+  max-height:none;overflow:hidden;pointer-events:none;
+  background:transparent
 }
+#view-city #panel{pointer-events:auto}
+#view-auth{position:relative;z-index:10}
+
+/* ---------- ok tuşları + Gez ---------- */
+#navpad{
+  position:absolute;right:8px;top:44%;transform:translateY(-50%);z-index:26;
+  display:flex;flex-direction:column;gap:7px;align-items:center;pointer-events:auto
+}
+.npad{display:flex;gap:5px}
+.nbtn{
+  width:34px;height:34px;padding:0;border:none;border-radius:11px;cursor:pointer;
+  background:rgba(255,255,255,.92);color:#7a2a5f;font-size:15px;font-weight:800;
+  box-shadow:0 3px 0 rgba(165,13,112,.4);touch-action:manipulation
+}
+.nbtn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(165,13,112,.4)}
+#btn-tour{width:auto;height:30px;padding:0 12px;font-size:13px;border-radius:999px}
+#btn-tour.on{background:linear-gradient(180deg,#ff5ec8,#E5199B);color:#fff}
 
 /* ================= 3D SAHNE ================= */
 #scene{
-  position:absolute;inset:0;width:100%;height:100%;margin:0;flex:none;min-height:0;
+  position:fixed;inset:0;z-index:0;width:100%;height:100%;margin:0;flex:none;min-height:0;
   border-radius:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
   background:linear-gradient(180deg,#ffe9c4 0%,#ffc3d4 36%,#f79ac0 66%,#b070c0 100%);
   box-shadow:none;
@@ -102,7 +119,7 @@
   will-change:transform
 }
 .ground{
-  position:absolute;left:50%;top:50%;width:4160px;height:4160px;border-radius:140px;
+  position:absolute;left:50%;top:50%;width:4940px;height:4940px;border-radius:140px;
   transform:translate(-50%,-50%) rotateX(90deg);
   background:
     repeating-linear-gradient(0deg,rgba(255,255,255,.13) 0 2px,transparent 2px 130px),
