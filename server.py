@@ -115,14 +115,19 @@ START_MONEY = 60.0
 # parsel düzeni — istemci (sehir.js) ile birebir aynı
 PITCH = 780             # parsel adımı (6 hücre) → parseller arası 130px yol
 LOT = 650               # parsel boyu (5 hücre)
-LOT_COLS = 3            # sıradaki parsel sayısı
+LOT_COLS = 4            # şehir ızgarası: 4 sütun
+LOT_ROWS = 6            # 6 satır → toplam 24 sabit parsel
+TOTAL_LOTS = LOT_COLS * LOT_ROWS
 SHOP_DX = (-260, -130, 0, 130, 260)     # dükkân hücreleri (parsel içi, 5 sütun)
 SHOP_DZ = (-130, 0, 130, 260)           # kule sırası (-260) hariç ön satırlar
 
 
 def slot_pos(slot):
-    """Parsel merkezi: 3'lü sıralar, hücre ızgarasına hizalı."""
-    return ((int(slot) % LOT_COLS - 1) * PITCH + 65, (int(slot) // LOT_COLS) * PITCH + 65)
+    """Parsel merkezi: 4×6 ızgara, hücre hizasına uygun (tümü 130px ızgarada)."""
+    col = int(slot) % LOT_COLS
+    row = int(slot) // LOT_COLS
+    return ((2 * col - (LOT_COLS - 1)) * PITCH // 2 + 65,
+            (2 * row - (LOT_ROWS - 1)) * PITCH // 2 + 65)
 
 
 def in_own_lot(p, x, z):
@@ -142,6 +147,12 @@ for _p in _city["players"].values():
     _p.setdefault("shops", [])
 
 
+def take_free_slot():
+    """0..23 arası ilk boş parsel (şehirde 24 alan vardır)."""
+    used = {int(q.get("slot", -1)) for q in _city["players"].values()}
+    return next((s for s in range(TOTAL_LOTS) if s not in used), None)
+
+
 def city_save():
     with CITY_LOCK:
         os.makedirs(DATA_DIR, exist_ok=True)
@@ -159,7 +170,8 @@ def pw_hash(pw, salt):
 _moved = False
 for _p in _city["players"].values():
     if "slot" not in _p:
-        _p["slot"] = max([int(q.get("slot", -1)) for q in _city["players"].values()] + [-1]) + 1
+        _s = take_free_slot()
+        _p["slot"] = 0 if _s is None else _s
         _sx, _sz = slot_pos(_p["slot"])
         _cells = [(_sx + _dx, _sz + _dz) for _dz in SHOP_DZ for _dx in SHOP_DX]
         _p["shops"] = [list(_cells[i % len(_cells)]) for i in range(len(_p.get("shops") or []))]
@@ -528,7 +540,17 @@ class Handler(SimpleHTTPRequestHandler):
                 token = uuid.uuid4().hex
                 _city["accounts"][key] = {"name": name, "salt": salt,
                                           "hash": pw_hash(pw, salt), "token": token}
-                _slot = max([int(q.get("slot", -1)) for q in _city["players"].values()] + [-1]) + 1
+                _slot = take_free_slot()
+                if _slot is None:
+                    # 25. kişi: şehir dolu → EN KÜÇÜK kule yıkılır, yeri ona verilir
+                    _vkey, _v = min(_city["players"].items(), key=lambda kv: (
+                        kv[1].get("floors", 0), kv[1].get("workers", 0),
+                        len(kv[1].get("shops") or []), kv[1].get("last", 0)))
+                    _city["players"].pop(_vkey, None)
+                    _city["accounts"].pop(_vkey, None)
+                    _slot = take_free_slot()
+                    if _slot is None:
+                        _slot = 0
                 _city["players"][key] = {"name": name, "money": START_MONEY,
                                          "floors": 0, "workers": 0, "last": time.time(),
                                          "slot": _slot}
