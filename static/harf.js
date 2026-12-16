@@ -4,8 +4,14 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const API = "";
 const N = 4;
-const LETTERS = ["A","B","C","Ç","D","E","F","G","Ğ","H","I","İ","J","K","L","M","N",
-                 "O","Ö","P","R","S","Ş","T","U","Ü","V","Y","Z","★"];
+const COUNT = 30;
+const VALS = Array.from({ length: COUNT }, (_, i) => 2 ** (i + 1));   // 2,4,8,… normal 2048 gibi
+function ballHTML(i) {           // sayı taşları: uzun rakamlarda yazı küçülür
+  const v = String(VALS[i]), n = v.length;
+  const vw = Math.max(2.8, 7.2 - (n - 2) * 0.55);
+  const cap = Math.max(13, 44 - (n - 2) * 3.4);
+  return `<div class="ball" style="font-size:clamp(13px,${vw.toFixed(2)}vw,${cap.toFixed(1)}px)">${v}</div>`;
+}
 const RACE_TIME = 120;
 const BAR_MAX = 3000;
 
@@ -32,7 +38,7 @@ function mulberry32(a) {
   };
 }
 function tierClass(i) {
-  if (i >= LETTERS.length - 1) return "star";
+  if (i >= COUNT - 1) return "star";
   if (i >= 24) return "t4"; if (i >= 18) return "t3";
   if (i >= 12) return "t2"; if (i >= 6) return "t1"; return "t0";
 }
@@ -56,7 +62,7 @@ async function loadBoard() {
     $("#board").innerHTML = rows.map((e, i) =>
       `<li><span class="medal">${medals[i] || (i + 1) + "."}</span>
        <span class="who">${esc(e.name)}</span>
-       <span class="meta"><b>${e.wpm}</b> puan · ${LETTERS[(e.acc || 1) - 1] || "?"} · ${e.moves || 0} hamle</span></li>`).join("");
+       <span class="meta"><b>${e.wpm}</b> puan · ${VALS[(e.acc || 1) - 1] ?? "?"} · ${e.moves || 0} hamle</span></li>`).join("");
     $("#board-empty").classList.toggle("hidden", rows.length > 0);
   } catch (e) { /* sunucu yok */ }
 }
@@ -88,7 +94,7 @@ function makeTile(i, r, c, cls) {
   const el = document.createElement("div");
   el.className = `tile ${tierClass(i)} ${cls || ""}`;
   el.style.transform = cellXY(r, c);
-  el.innerHTML = `<div class="ball">${LETTERS[i]}</div>`;
+  el.innerHTML = ballHTML(i);
   el.dataset.id = t.id;
   $("#tiles").appendChild(el);
   t.el = el;
@@ -127,9 +133,9 @@ function move(dir) {
     while (i < items.length) {
       if (i + 1 < items.length && items[i + 1].i === items[i].i) {
         const a = items[i];
-        res.push({ tile: { id: S.nextId++, i: Math.min(a.i + 1, LETTERS.length - 1) },
+        res.push({ tile: { id: S.nextId++, i: Math.min(a.i + 1, COUNT - 1) },
                    src: [a, items[i + 1]], merge: true });
-        gained += (a.i + 1) * 10; i += 2;
+        gained += 2 ** (a.i + 2); i += 2;          // normal 2048: birleşen değeri puan olur
       } else { res.push({ tile: items[i], src: [items[i]], merge: false }); i++; }
     }
     res.forEach((o, k) => {
@@ -165,7 +171,7 @@ function move(dir) {
       el.className = `tile ${tierClass(nt.i)} merged`;
       el.style.transform = cellXY(p.r, p.c);
       el.dataset.id = nt.id;
-      el.innerHTML = `<div class="ball">${LETTERS[nt.i]}</div>`;
+      el.innerHTML = ballHTML(nt.i);
       $("#tiles").appendChild(el);
       nt.el = el;
       if (nt.i > S.best) S.best = nt.i;
@@ -216,7 +222,7 @@ function popGain(n) {
 }
 function updateHUD() {
   $("#hud-score").textContent = S.score;
-  $("#hud-best").textContent = LETTERS[S.best];
+  $("#hud-best").textContent = VALS[S.best];
   if (S.mode === "room" && S.room) {
     const left = Math.max(0, Math.ceil((S.room.start_at + raceTime()) - nowS()));
     $("#hud-time").textContent = left;
@@ -362,7 +368,7 @@ function postProgress(done) {
       progress: Math.min(1, S.score / BAR_MAX),
       wpm: S.score, acc: S.best + 1, done: !!done,
       elapsed: +(nowS() - S.room.start_at).toFixed(1),
-      stats: { score: S.score, best: LETTERS[S.best], moves: S.moves },
+      stats: { score: S.score, best: VALS[S.best], moves: S.moves },
     }),
   }).catch(() => {});
 }
@@ -374,7 +380,7 @@ function renderRivals() {
   box.innerHTML = [...S.room.players].sort((a, b) => (b.stats?.score || b.wpm) - (a.stats?.score || a.wpm))
     .map(p => {
       const sc = p.stats?.score ?? p.wpm ?? 0;
-      const bl = p.stats?.best || LETTERS[(p.acc || 1) - 1] || "A";
+      const bl = p.stats?.best || VALS[(p.acc || 1) - 1] || "2";
       return `<div class="rival ${p.pid === S.pid ? "me" : ""}">
         <span class="rl">${p.pid === S.pid ? "🏎️" : "🚗"}</span>
         <span class="rn">${esc(p.name)}</span>
@@ -413,7 +419,7 @@ function tick() {
 }
 
 /* ---------------- sonuçlar ---------------- */
-function stats() { return { score: S.score, best: LETTERS[S.best], moves: S.moves }; }
+function stats() { return { score: S.score, best: VALS[S.best], moves: S.moves }; }
 
 function saveScore(mode) {
   fetch(API + "/api/score", {
@@ -421,7 +427,7 @@ function saveScore(mode) {
     body: JSON.stringify({
       name: S.nick, wpm: S.score, acc: S.best + 1, mode,
       time: S.mode === "room" && S.room ? +(nowS() - S.room.start_at).toFixed(1) : 0,
-      moves: S.moves, best: LETTERS[S.best],
+      moves: S.moves, best: VALS[S.best],
     }),
   }).then(loadBoard).catch(() => {});
 }
@@ -441,7 +447,7 @@ function fillResults(title, rows, me) {
 function finishSolo() {
   S.over = true;
   cancelAnimationFrame(S.raf);
-  const rows = [{ name: S.nick, score: S.score, best: LETTERS[S.best], me: true }]
+  const rows = [{ name: S.nick, score: S.score, best: VALS[S.best], me: true }]
     .sort((a, b) => b.score - a.score);
   fillResults("Oyun Bitti 🎈", rows, stats());
   $("#btn-again").textContent = "🔁 Tekrar";
@@ -453,12 +459,12 @@ function showResultsFromRoom(st) {
   const rows = [...st.players].map(p => ({
     name: p.name, me: p.pid === S.pid,
     score: p.stats?.score ?? p.wpm ?? 0,
-    best: p.stats?.best || LETTERS[(p.acc || 1) - 1] || "A",
+    best: p.stats?.best || VALS[(p.acc || 1) - 1] || "2",
     place: p.place, progress: p.progress,
   })).sort((a, b) => (a.place || 99) - (b.place || 99) || b.score - a.score);
   const me = st.players.find(p => p.pid === S.pid) || {};
   fillResults("Yarış Bitti 🏁", rows, {
-    score: me.stats?.score ?? 0, best: me.stats?.best || "A", moves: me.stats?.moves || 0,
+    score: me.stats?.score ?? 0, best: me.stats?.best || "2", moves: me.stats?.moves || 0,
   });
   $("#btn-again").textContent = (st.host === S.pid) ? "🔁 Tekrar" : "Ana Menü";
 }
