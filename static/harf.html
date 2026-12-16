@@ -4,29 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#f2c9e6">
-<title>Harf 2048 — Birleştir 🎈</title>
+<title>2048 — Birleştir 🎈</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="harf.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%23E5199B'/><text x='50' y='68' font-size='52' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'>H</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%23E5199B'/><text x='50' y='68' font-size='52' font-family='Arial' font-weight='bold' fill='white' text-anchor='middle'>8</text></svg>">
 </head>
 <body class="harf-body">
 <div id="app">
 
   <!-- ================= ANA MENÜ ================= -->
   <section id="view-home" class="view">
-    <div class="logo-nodes" aria-label="OYUN">
+    <div class="logo-nodes" aria-label="2048">
       <svg viewBox="0 0 240 200" class="nodes-svg">
         <line x1="120" y1="52" x2="60" y2="105" class="nlink"/>
         <line x1="120" y1="52" x2="182" y2="100" class="nlink"/>
         <line x1="60" y1="105" x2="122" y2="160" class="nlink"/>
         <line x1="182" y1="100" x2="122" y2="160" class="nlink"/>
-        <g class="node"><circle cx="120" cy="52" r="40"/><text x="120" y="66">Y</text></g>
-        <g class="node"><circle cx="60" cy="105" r="40"/><text x="60" y="119">O</text></g>
-        <g class="node"><circle cx="182" cy="100" r="40"/><text x="182" y="114">U</text></g>
-        <g class="node"><circle cx="122" cy="160" r="40"/><text x="122" y="174">N</text></g>
+        <g class="node"><circle cx="120" cy="52" r="40"/><text x="120" y="66">2</text></g>
+        <g class="node"><circle cx="60" cy="105" r="40"/><text x="60" y="119">4</text></g>
+        <g class="node"><circle cx="182" cy="100" r="40"/><text x="182" y="114">8</text></g>
+        <g class="node"><circle cx="122" cy="160" r="40"/><text x="122" y="174">16</text></g>
       </svg>
-      <h1>Harf <span>2048</span></h1>
-      <p class="tag">Eşleşen harfleri birleştir, zinciri büyüt!</p>
+      <h1>2048 <span>Birleştir</span></h1>
+      <p class="tag">Eşleşen sayıları birleştir, zinciri büyüt!</p>
     </div>
 
     <input id="nick" class="field" maxlength="14" placeholder="Adın (örn: Furkan)" autocomplete="off">
@@ -68,7 +68,7 @@
   <section id="view-game" class="view hidden">
     <div class="hud">
       <div class="hud-item"><span>SKOR</span><b id="hud-score">0</b></div>
-      <div class="hud-item"><span>EN İYİ</span><b id="hud-best">A</b></div>
+      <div class="hud-item"><span>EN İYİ</span><b id="hud-best">2</b></div>
       <div class="hud-item"><span>SÜRE</span><b id="hud-time">∞</b><i id="hud-time-lbl">sn</i></div>
     </div>
 
@@ -96,7 +96,7 @@
         <div id="res-list"></div>
         <div class="res-stats">
           <div><span>SKOR</span><b id="res-score">0</b></div>
-          <div><span>EN İYİ</span><b id="res-best">A</b></div>
+          <div><span>EN İYİ</span><b id="res-best">2</b></div>
           <div><span>HAMLE</span><b id="res-moves">0</b></div>
         </div>
         <p id="res-rank" class="msg hidden"></p>
