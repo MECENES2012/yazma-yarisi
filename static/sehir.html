@@ -13,6 +13,20 @@
 
 <div id="app">
 
+  <!-- ================= 3D SAHNE (giriş ekranının ardında hazır durur) ================= -->
+  <div id="scene">
+    <div class="sun"></div>
+    <div class="cloud c1"></div>
+    <div class="cloud c2"></div>
+    <div id="world">
+      <div class="ground"></div>
+      <div id="plots">
+        <div id="ghost" class="hidden"><div class="gmark"></div><div class="gemoji">🏪</div></div>
+      </div>
+    </div>
+    <div id="scene-hint" class="off">👆 sürükle: kaydır · iki parmakla uzaklaş</div>
+  </div>
+
   <!-- ================= GİRİŞ / KAYIT ================= -->
   <section id="view-auth" class="view">
     <div class="sh-logo">
@@ -45,6 +59,9 @@
         <li><b>🏪 Dükkan aç</b>: 3 kattan sonra kendi <b>alanının</b> (beyaz kesikli çerçeve) boş hücresine dokun — saniyede <b>+3🪙</b> verir. Her dükkân bir öncekinden <b>pahalıdır</b>.</li>
         <li><b>İşçiler dükkânlarda çalışır</b>: dükkân başına 2 işçi, çalışan işçi dükkâna saniyede <b>+2🪙</b> kazandırır.</li>
         <li><b>Dükkânı taşımak için basılı tut</b> — sadece kendi alanın içinde taşıyabilirsin. Alan dolunca dükkânlar <b>üst üste</b> dizilir.</li>
+        <li><b>▶/◀ tuşları</b> diğer oyuncuların parsellerine götürür; <b>🗺 Gez</b> otomatik olarak hepsini gezer — Gez açıkken ◀/▶ <b>yönü değiştirir</b> (geriye gider), dokununca durur.</li>
+        <li>Şehirde <b>hazır 24 alan</b> ve aralarında yollar vardır — hepsi önceden kuruludur.</li>
+        <li>Şehir dolunca (25. kişi) <b>en küçük kule yıkılır</b> ve yerini yeni oyuncuya verir.</li>
         <li><b>Sürükle = kaydır</b>: parmakla şehri ileri geri taşı — döndürme yok, hep aynı açı.</li>
         <li>Telefonda <b>iki parmakla uzaklaştır</b> — bütün şehri ve kulelerin tepesini gör.</li>
       </ol>
@@ -60,19 +77,6 @@
       <div class="hud-chip">🏆 <b id="hud-rank">-</b></div>
     </div>
 
-    <div id="scene">
-      <div class="sun"></div>
-      <div class="cloud c1"></div>
-      <div class="cloud c2"></div>
-      <div id="world">
-        <div class="ground"></div>
-        <div id="plots">
-          <div id="ghost" class="hidden"><div class="gmark"></div><div class="gemoji">🏪</div></div>
-        </div>
-      </div>
-      <div id="scene-hint">👆 sürükle: kaydır · iki parmakla uzaklaş</div>
-    </div>
-
     <div id="panel">
       <div class="p-sum">
         <b id="p-name">—</b>
@@ -84,6 +88,15 @@
       </div>
       <button id="btn-shop" class="btn shopbtn">🏪 Dükkan Aç · 200🪙</button>
       <p id="city-msg" class="msg"></p>
+    </div>
+
+    <!-- oklar: diğer oyuncuların parselleri · Gez: şehri kendiliğinden gezdir -->
+    <div id="navpad">
+      <div class="npad">
+        <button class="nbtn" id="n-left" aria-label="Önceki oyuncu">◀</button>
+        <button class="nbtn" id="n-right" aria-label="Sonraki oyuncu">▶</button>
+      </div>
+      <button id="btn-tour" class="nbtn tour">🗺 Gez</button>
     </div>
   </section>
 
