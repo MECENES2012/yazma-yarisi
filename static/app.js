@@ -125,7 +125,7 @@ async function startSolo() {
   const d = await (await fetch(API + "/api/text")).json();
   S.mode = "solo"; S.text = d.text; resetTyping();
   S.bots = BOT_NAMES.map((n, i) => ({
-    id: "bot" + i, name: n, wpm: 42 + Math.random() * 40, prog: 0, done: false, time: 0,
+    id: "bot" + i, name: n, wpm: 25 + Math.random() * 20, prog: 0, done: false, time: 0,
   }));
   show("#view-game");
   buildLanes([{ id: "me", name: S.nick, me: true }, ...S.bots]);
