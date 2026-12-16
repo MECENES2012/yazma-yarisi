@@ -15,12 +15,15 @@ const T = {
   money: 0, income: 0,
   floors: {},           // animasyon için önceki kat sayıları
   timer: null, tick: null,
-  rx: -16, ry: 0, px: 0, py: 0, drag: null, auto: true,   // px/py = ekran kaydırması (pan), dönme yok
+  rx: -30, ry: 0, px: 0, py: 0, drag: null, auto: true,   // px/py = ekran kaydırması (pan), dönme yok
   ghostCell: null,        // beyaz karenin son ızgara hücresi (bırakma birebir aynı yere)
   placing: false, downPos: null,
   moving: null,          // taşınan dükkân indeksi
   press: null,           // uzun basma zamanlayıcısı
-  zoom: 1, pinchUsed: false, zoomManual: false,
+  zoom: 0.4, pinchUsed: false, zoomManual: false,   // açılışta bütün ızgara görünsün
+  centerSlot: null,      // kamera şu an hangi parselin üstünde
+  tour: false, tourTimer: null, panRaf: null,       // Gez modu + yumuşak kaydırma
+  tourDir: 1,         // Gez yönü (+1 ileri, -1 geri)
 };
 
 /* ---------------- görünüm ---------------- */
@@ -30,6 +33,8 @@ function show(id) {
   const lock = id === "#view-city";   // tam ekran harita — arka sayfa kaymasın
   document.documentElement.style.overflow = lock ? "hidden" : "";
   document.body.style.overflow = lock ? "hidden" : "";
+  const hint = $("#scene-hint");      // ipucu sadece şehirde görünsün
+  if (hint) hint.classList.toggle("off", id !== "#view-city");
 }
 function msg(el, t, err) {
   el.textContent = t || "";
@@ -66,6 +71,8 @@ function logout() {
   localStorage.removeItem("sh_token");
   clearInterval(T.timer); clearInterval(T.tick);
   T.timer = T.tick = null;
+  stopTour();
+  T.centerSlot = null;
   $("#sh-pass").value = "";
   show("#view-auth");
 }
@@ -85,6 +92,9 @@ function enterCity(d) {
   show("#view-city");
   if (!T.timer) T.timer = setInterval(fetchCity, 2500);
   if (!T.tick) T.tick = setInterval(clientTick, 250);
+  T.zoom = 2.2; T.zoomManual = false;        // açılışta daha da yakınlaş
+  autoFit();                                 // uzun kule varsa sığdır
+  panToLot(mySlot(), true);                  // hemen kendi alanıma git
 }
 
 function applyState(d) {
@@ -100,12 +110,15 @@ function applyState(d) {
 /* ----------------3D sahne ---------------- */
 /* ---------------- parsel düzeni: herkesin kendi alanı, aralarında yol ---------------- */
 const PITCH = 780, LOT = 650;              // parsel adım/boyu → parseller arası 130px yol
+const LOT_COLS = 4, LOT_ROWS = 6;          // şehir ızgarası: 4×6 = 24 sabit parsel
+const TOTAL_LOTS = LOT_COLS * LOT_ROWS;
 const LOT_DX = [-260, -130, 0, 130, 260];  // dükkân hücreleri (5 sütun)
 const LOT_DZ = [-130, 0, 130, 260];        // kule sırası (-260) hariç ön satırlar
 const TOWER_DZ = -260;                     // kule parselin arka sırasında
 
 function slotPos(slot) {
-  return { x: (slot % 3 - 1) * PITCH + 65, z: Math.floor(slot / 3) * PITCH + 65 };
+  return { x: ((slot % LOT_COLS) - (LOT_COLS - 1) / 2) * PITCH + 65,
+           z: (Math.floor(slot / LOT_COLS) - (LOT_ROWS - 1) / 2) * PITCH + 65 };
 }
 function myLot() {
   const me = ((T.state && T.state.players) || []).find(p => p.me);
@@ -227,44 +240,144 @@ function renderScene(prevFloors) {
   autoFit();      // kareye sığdır
 }
 
-/* parseller (beyaz kesikli çerçeve) ve parseller arası yollar */
+/* parseller (beyaz kesikli çerçeve) ve parseller arası yollar — 24 parsel ÖNCEDEN kurulur */
 function renderInfra() {
-  const players = T.state.players;
   let box = $("#infra");
   if (!box) {
     box = document.createElement("div");
     box.id = "infra";
     $("#world").insertBefore(box, $("#plots"));
   }
-  const slots = players.map((p, i) => (p.slot != null ? p.slot : i));
-  const cols = [...new Set(slots.map(s => s % 3))].sort((a, b) => a - b);
-  const rows = [...new Set(slots.map(s => Math.floor(s / 3)))].sort((a, b) => a - b);
-  const minC = cols[0], maxC = cols[cols.length - 1];
-  const minR = rows[0], maxR = rows[rows.length - 1];
-  const colX = c => (c - 1) * PITCH + 65;      // sütun merkezi
-  const rowZ = r => r * PITCH + 65;            // satır merkezi
+  if (box.dataset.built) return;           // statik ızgara: bir kez kurulur
+  const colX = c => (c - (LOT_COLS - 1) / 2) * PITCH + 65;   // sütun merkezi
+  const rowZ = r => (r - (LOT_ROWS - 1) / 2) * PITCH + 65;   // satır merkezi
   let html = "";
-  players.forEach(p => {
-    const c = p.pos || [65, 65];
-    html += `<div class="lotw" style="--x:${c[0]}px;--z:${c[1]}px"><div class="lot"></div></div>`;
-  });
-  if (maxC > minC) {                           // dikey yollar (sütun araları)
-    const h = (maxR - minR) * PITCH + LOT + 160;
-    const zc = (rowZ(minR) + rowZ(maxR)) / 2;
-    for (let c = minC; c < maxC; c++) {
-      html += `<div class="roadw" style="--x:${colX(c) + PITCH / 2}px;--z:${zc}px">` +
-              `<div class="road v" style="width:130px;height:${h}px"></div></div>`;
-    }
+  for (let s = 0; s < TOTAL_LOTS; s++) {   // hepsi hazır: 24 parsel
+    const c = slotPos(s);
+    html += `<div class="lotw" data-s="${s}" style="--x:${c.x}px;--z:${c.z}px"><div class="lot"></div></div>`;
   }
-  if (maxR > minR) {                           // yatay yollar (satır araları)
-    const w = (maxC - minC + 1) * PITCH - LOT + 160;
-    const xc = (colX(minC) + colX(maxC)) / 2;
-    for (let r = minR; r < maxR; r++) {
-      html += `<div class="roadw" style="--x:${xc}px;--z:${rowZ(r) + PITCH / 2}px">` +
-              `<div class="road h" style="width:${w}px;height:130px"></div></div>`;
-    }
+  const h = (LOT_ROWS - 1) * PITCH + LOT + 200;              // dikey yol boyu
+  const zc = (rowZ(0) + rowZ(LOT_ROWS - 1)) / 2;
+  for (let c = 0; c < LOT_COLS - 1; c++) {                   // sütun arası yollar
+    html += `<div class="roadw" style="--x:${colX(c) + PITCH / 2}px;--z:${zc}px">` +
+            `<div class="road v" style="width:130px;height:${h}px"></div></div>`;
+  }
+  const w = (LOT_COLS - 1) * PITCH + LOT + 200;              // yatay yol genişliği
+  const xc = (colX(0) + colX(LOT_COLS - 1)) / 2;
+  for (let r = 0; r < LOT_ROWS - 1; r++) {                   // satır arası yollar
+    html += `<div class="roadw" style="--x:${xc}px;--z:${rowZ(r) + PITCH / 2}px">` +
+            `<div class="road h" style="width:${w}px;height:130px"></div></div>`;
   }
   box.innerHTML = html;
+  box.dataset.built = "1";
+}
+
+/* ---------------- kamera: parsel seçici, oklar, Gez turu ---------------- */
+function mySlot() {
+  const me = (T.state && T.state.players || []).find(p => p.me);
+  return me && me.slot != null ? me.slot : 0;
+}
+/* kamerayı bir parselin üstüne ortala (yumuşak ya da anında) */
+const PERSP = 0.902;                         // applyCam'deki ters perspektif katsayısı
+function panToLot(slot, instant) {
+  const el = document.querySelector(`#infra .lotw[data-s="${slot}"]`);
+  const sc = $("#scene");
+  if (!el || !sc) return;
+  T.centerSlot = slot;
+  const sr = sc.getBoundingClientRect();
+  // odak noktası = perspektif merkezi (zoom değişince kaymasın diye)
+  const aimX = sr.left + sr.width * 0.5, aimY = sr.top + sr.height * 0.45;
+  const pt = () => { const r = el.getBoundingClientRect();   // 0×0 nokta = parselin tam merkezi
+                     return { x: r.left, y: r.top }; };
+  const target = () => { const p = pt();
+    return { tx: T.px + (aimX - p.x) / PERSP, ty: T.py + (aimY - p.y) / PERSP }; };
+  /* hata sıfır olana kadar düzelt (perspektif/yuvarlama kalmasın) */
+  const settle = passes => {
+    let n = 0;
+    const fix = () => {
+      const t = target();
+      T.px = t.tx; T.py = t.ty; applyCam();
+      if (++n < passes) T.panRaf = requestAnimationFrame(fix);
+    };
+    fix();
+  };
+  if (instant) {
+    cancelAnimationFrame(T.panRaf);          // yarım animasyon ortalamayı bozmasın
+    settle(6);
+    return;
+  }
+  const t = target();
+  animatePan(t.tx, t.ty, 480);
+}
+function animatePan(tx, ty, ms) {
+  cancelAnimationFrame(T.panRaf);
+  const sx = T.px, sy = T.py, t0 = performance.now();
+  const step = now => {
+    const k = Math.min(1, (now - t0) / ms);
+    const e = 1 - Math.pow(1 - k, 3);             // yumuşak duruş
+    T.px = sx + (tx - sx) * e; T.py = sy + (ty - sy) * e;
+    applyCam();
+    if (k < 1) T.panRaf = requestAnimationFrame(step);
+  };
+  T.panRaf = requestAnimationFrame(step);
+}
+/* oklar: diğer oyuncuların parselleri arasında geç */
+function occupiedSlots() {
+  return ((T.state && T.state.players) || [])
+    .map(p => (p.slot != null ? p.slot : 0)).sort((a, b) => a - b);
+}
+function neighborSlot(dir) {                 // +1 sağ, -1 sol (sadece dolu parseller)
+  const list = occupiedSlots();
+  if (!list.length) return null;
+  const cur = T.centerSlot != null ? T.centerSlot : mySlot();
+  let i = list.indexOf(cur);
+  if (i < 0) i = dir > 0 ? 0 : list.length - 1;
+  return list[(i + dir + list.length) % list.length];
+}
+function focusLot(slot) {                    // yakınlaş + parseli ortala
+  // zoom asla düşmesin (sadece gerekirse yüksel) — sıçrama/Ufuk kayması olmasın
+  T.zoom = Math.max(T.zoom, 2.2);
+  T.zoomManual = false;
+  T._fitChanged = true;                      // zoom değişti → oturunca yeniden ortala
+  autoFit();                                 // uzun kuleler kareye sığsın
+  panToLot(slot, false);
+}
+function stepPlayer(dir) {
+  if (T.tour) {                             // Gez açıkken ok = yön değiştir (arkaya git)
+    T.tourDir = dir;
+    tourBtn();                              // tuşta yön hemen görünsün
+    const s = neighborSlot(dir);
+    if (s != null) focusLot(s);
+    return;
+  }
+  const s = neighborSlot(dir);
+  if (s != null) focusLot(s);
+}
+function tourBtn() {
+  const b = $("#btn-tour");
+  if (!b) return;
+  if (!T.tour) { b.textContent = "🗺 Gez"; b.classList.remove("on"); return; }
+  b.textContent = (T.tourDir < 0 ? "◀ Gez" : "Gez ▶") + " · Dur";
+  b.classList.add("on");
+}
+function stopTour() {
+  if (!T.tour) return;
+  T.tour = false;
+  clearInterval(T.tourTimer);
+  tourBtn();
+}
+function toggleTour() {
+  if (T.tour) { stopTour(); return; }
+  T.tour = true;
+  T.tourDir = 1;
+  tourBtn();
+  const next = () => {
+    if (!T.tour) return;
+    const s = neighborSlot(T.tourDir || 1);     // oyuncuların parsellerini sırayla gezer
+    if (s != null) focusLot(s);
+  };
+  next();
+  T.tourTimer = setInterval(next, 3000);
 }
 function hashCode(s) {
   let h = 0;
@@ -344,6 +457,11 @@ $("#btn-shop").onclick = () => {
   else if (T.state) setPlacing(!T.placing);
 };
 $("#btn-logout").onclick = logout;
+
+/* oklar + Gez tuşu: diğer oyunculara geç / şehri gez */
+$("#n-left").onclick = () => stepPlayer(-1);
+$("#n-right").onclick = () => stepPlayer(1);
+$("#btn-tour").onclick = toggleTour;
 
 function spawnDust() {
   const scene = $("#scene");
@@ -426,6 +544,8 @@ const scene = $("#scene");
 const ptrs = new Map();        // ekrandaki aktif parmaklar
 let pinch = null;              // { d0, z0 }
 scene.addEventListener("pointerdown", e => {
+  stopTour();                             // elle dokununca Gez turu dursun
+  cancelAnimationFrame(T.panRaf);         // yarım kalan kaydırma kesilsin
   // bayat parmakları temizle (pointerup kaçtıysa 5 sn sonra silinir)
   const now = performance.now();
   for (const [k, v] of ptrs) if (now - (v.t || 0) > 5000) ptrs.delete(k);
@@ -470,7 +590,7 @@ scene.addEventListener("pointermove", e => {
   if (pinch && ptrs.size >= 2) {
     const [a, b] = [...ptrs.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
-    T.zoom = Math.max(0.45, Math.min(1.8, pinch.z0 * d / pinch.d0));
+    T.zoom = Math.max(0.45, Math.min(3.2, pinch.z0 * d / pinch.d0));
     applyCam();
     return;
   }
@@ -530,7 +650,11 @@ function autoFit() {
   const hmax = T.state.players.reduce((a, p) => Math.max(a, p.floors || 0), 0);
   const avail = ($("#scene").clientHeight || 500) * 0.65 - 60;
   const need = hmax * FLOOR_H * 0.75;
-  if (T.zoom === 1 && need > 0) T.zoom = Math.max(0.3, Math.min(1, avail / need));
+  if (!T._guessed && need > 0) {         // ilk yaklaşık uzaklık (bir kez)
+    T._guessed = true;
+    T.zoom = Math.max(0.3, Math.min(3, avail / need));
+    T._fitChanged = true;
+  }
   applyCam();
   T._fitStep = 0;
   refineFit();
@@ -548,22 +672,37 @@ function refineFit() {
       const r = t.getBoundingClientRect();
       if (!tallest || r.height > tallest.h) tallest = { top: r.top, base: r.bottom, h: r.height };
     });
+    if (T._fitChanged && T.centerSlot != null && !$("#view-city").classList.contains("hidden")
+        && (!tallest || Math.abs(Math.max(0.3, Math.min(3, T.zoom)) - T.zoom) <= 0.012)) {
+      T._fitChanged = false;
+      panToLot(T.centerSlot, true);          // zoom oturdu (ya da kule yok) → yeniden ortala
+      return;
+    }
     if (!tallest) return;
     const span = tallest.base - tallest.top;   // şu anki ekran yüksekliği
     const room = tallest.base - want;          // izinli yükseklik
     if (span <= 0 || room <= 0) return;
-    const z = Math.max(0.3, Math.min(1, T.zoom * (room / span)));
+    const z = Math.max(0.3, Math.min(3, T.zoom * (room / span)));
     if (Math.abs(z - T.zoom) > 0.012) {
-      T.zoom = z; applyCam();
+      T.zoom = z; T._fitChanged = true; applyCam();
       T._fitT = setTimeout(refineFit, 130);
+    } else if (T._fitChanged && T.centerSlot != null && !$("#view-city").classList.contains("hidden")) {
+      T._fitChanged = false;
+      panToLot(T.centerSlot, true);          // zoom oturdu → parseli yeniden ortala
     }
   });
 }
 /* ---------------- başlat ---------------- */
-window.addEventListener("resize", () => { if (T.state && !$("#view-city").classList.contains("hidden")) renderScene(); });
+window.addEventListener("resize", () => {
+  if (T.state && !$("#view-city").classList.contains("hidden")) {
+    renderScene();
+    if (T.centerSlot != null) panToLot(T.centerSlot, true);   // yeniden ortala
+  }
+});
 $("#sh-name").value = localStorage.getItem("sh_name") || "";
 $("#sh-name").addEventListener("change", () => localStorage.setItem("sh_name", $("#sh-name").value.trim()));
 applyCam();
+renderInfra();                        // 24 parsel + yollar giriş ekranında bile hazır
 if (T.token) fetchCity().then(() => {
   if (T.state && T.state.me) enterCity(T.state);
 });
